@@ -11,6 +11,7 @@ import { store, type Draft } from "../lib/storage";
 import { toRequest } from "../lib/validate";
 import { Resting } from "../screens/Oracle";
 import { formatTarget, PARAM, parseTarget } from "../features/inspector/urlState";
+import { VedaPanel } from "../features/veda/VedaPanel";
 import { useQueryParam } from "../ui/useUrlState";
 import CardVisual from "./CardVisual";
 import ChartsSection, { type ChartTab } from "./ChartsSection";
@@ -36,8 +37,14 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
   const [tab, setTab] = useState<ChartTab>("d1");
   const [selected, setSelected] = useState<string | null>(null);
   const [inspectOn, setInspectOn] = useState(false); // PRANIX_FEATURE_INSPECT, read from /version
-  const [, setInspect] = useQueryParam(PARAM);
-  useEffect(() => { api.version().then((v) => setInspectOn(!!v.feature_flags.inspect)).catch(() => setInspectOn(false)); }, []);
+  const [chatOn, setChatOn] = useState(false);       // PRANIX_FEATURE_CHAT (VEDA, V1)
+  const [vedaOpen, setVedaOpen] = useState(false);
+  const [inspectRaw, setInspect] = useQueryParam(PARAM);
+  useEffect(() => {
+    api.version()
+      .then((v) => { setInspectOn(!!v.feature_flags.inspect); setChatOn(!!v.feature_flags.chat); })
+      .catch(() => { setInspectOn(false); setChatOn(false); });
+  }, []);
   const [toast, setToast] = useState("");
   const [expired, setExpired] = useState(false);
   const [confirmStart, setConfirmStart] = useState(false);
@@ -163,6 +170,9 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
   const used: Record<string, { done: boolean }> = {}; // per-card name flag (rule 10)
   const readyIds = ORDER.map((o) => o.id).filter((id) => status[id] === "ready" && cards[id]);
   const arrived = plan.filter((id) => status[id] && status[id] !== "streaming").length;
+  const allIn = plan.length > 0 && arrived >= plan.length; // VEDA-04: chat opens once every card has arrived
+  const target = inspectOn ? parseTarget(inspectRaw) : null;
+  const vedaFocus = target && (known || (target.kind === "planet" && target.chart === "d1")) ? target : null; // D56
   const reading = open && cards[open] && status[open] === "ready" ? cards[open] : null;
   const dob = draft ? new Date(+draft.yy, +draft.mm - 1, +draft.dd).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }) : "";
   const where = draft ? (draft.manual ? `${draft.lat}, ${draft.lon}` : draft.place?.name ?? "") : "";
@@ -196,11 +206,23 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
           <nav aria-label="Sections" style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 8 }}>
             <a className="navpill" href="#charts"><span style={{ color: "var(--gold)" }}>✦</span>Your birth charts</a>
             {GROUPS.map((g) => <a key={g.id} className="navpill" href={`#${g.id}`}><span style={{ color: g.accent }}>{g.numeral}</span>{g.title}</a>)}
-            <button type="button" className="navpill soon" aria-disabled="true" aria-describedby="veda-soon"
-              onClick={() => setToast("VEDA, your guide to your own chart, arrives in Phase 2. You will be able to ask about any card.")}>
-              <span aria-hidden="true">☾</span>Talk to VEDA<span className="soonbadge">Coming soon</span>
-            </button>
-            <span id="veda-soon" className="sr">Chat with VEDA arrives in Phase 2.</span>
+            {chatOn ? (
+              <>
+                <button type="button" className="navpill" aria-disabled={!allIn || undefined} aria-describedby={allIn ? undefined : "veda-wait"}
+                  onClick={() => (allIn ? setVedaOpen(true) : setToast("VEDA opens once all your cards have arrived."))}>
+                  <span aria-hidden="true" style={{ color: "var(--lav)" }}>☾</span>Talk to VEDA
+                </button>
+                {!allIn && <span id="veda-wait" className="sr">VEDA opens once all your cards have arrived.</span>}
+              </>
+            ) : (
+              <>
+                <button type="button" className="navpill soon" aria-disabled="true" aria-describedby="veda-soon"
+                  onClick={() => setToast("VEDA, your guide to your own chart, arrives in Phase 2. You will be able to ask about any card.")}>
+                  <span aria-hidden="true">☾</span>Talk to VEDA<span className="soonbadge">Coming soon</span>
+                </button>
+                <span id="veda-soon" className="sr">Chat with VEDA arrives in Phase 2.</span>
+              </>
+            )}
           </nav>
         </section>
 
@@ -281,6 +303,7 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
           </div>
         </div>
       )}
+      {vedaOpen && <VedaPanel profileId={profile.profile_id} focus={vedaFocus} onClose={() => setVedaOpen(false)} onExpired={refresh} />}
       {toast && <Toast text={toast} onDone={() => setToast("")} />}
     </div>
   );

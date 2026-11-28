@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Talk to VEDA (V1): a side panel on wide screens, a bottom sheet on phones. Renders what the server
+// streams; no prompts, facts or provider choice live here (AI routing design §8). The conversation is
+// kept in memory only and is gone when the panel closes (guests, D18).
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import type { ApiError } from "../../api/client";
+import { Sheet, type SheetSize } from "../../ui";
+import { HOUSE_WORDS } from "../inspector/model";
+import type { InspectTarget } from "../inspector/urlState";
+import { chatBody, MAX_MESSAGE, streamChat, type ChatTurn, type SupportCard } from "./stream";
+import { GREETING } from "./copy";
+
+type Mode = "ai" | "prepared" | "redirect" | "support";
+type Msg = {
+  id: number; role: "user" | "assistant"; text: string;
+  state: "streaming" | "done" | "stopped" | "error";
+  mode?: Mode; support?: SupportCard; note?: string; retry?: boolean;
+};
+
+export function focusLabel(t: InspectTarget): string {
+  return `${t.chart.toUpperCase()} ${t.kind === "house" ? `house ${HOUSE_WORDS[t.ref as number]}` : t.ref}`;
+}
+
+function problemText(e: ApiError): { note: string; retry: boolean } {
+  switch (e.status) {
+    case 0: return { note: "Connection lost.", retry: true };
+    case 429: return { note: "You've reached this hour's limit. Please come back a little later.", retry: false };
+    case 410: return { note: "Your map was refreshed. Please send your message again.", retry: true };
+    case 422: return e.problem?.code === "BIRTH_TIME_REQUIRED"
+      ? { note: "That part of the chart needs your birth time.", retry: false }
+      : { note: "That message couldn't be sent. Keep it under five hundred characters.", retry: false };
+    case 403: return { note: "Please reload the page, then try again.", retry: false };
+    case 404: return { note: "VEDA isn't available right now.", retry: false };
+    default: return { note: "Something went wrong on our side.", retry: true };
+  }
+}
+
+export function VedaPanel({ profileId, focus, onClose, onExpired, forceLayout }: {
+  profileId: string;
+  focus: InspectTarget | null;          // the Inspector's target, if one is open
+  onClose(): void;
+  onExpired(): void;
+  forceLayout?: "side" | "bottom";
+}) {
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [draft, setDraft] = useState("");
+  const [size, setSize] = useState<SheetSize>("full");
+  const nextId = useRef(1);
+  const ctl = useRef<AbortController | null>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const streaming = msgs.some((m) => m.state === "streaming");
+
+  useEffect(() => () => ctl.current?.abort(), []);            // closing the panel stops an answer in flight
+  useEffect(() => { end.current?.scrollIntoView?.({ block: "end" }); }, [msgs]);
+
+  const patch = (id: number, f: (m: Msg) => Msg) => setMsgs((all) => all.map((m) => (m.id === id ? f(m) : m)));
+
+  function ask(text: string, past: Msg[]) {
+    const history: ChatTurn[] = past
+      .filter((m) => m.state !== "streaming" && m.text.trim() && m.mode !== "support")
+      .map((m) => ({ role: m.role, text: m.text }));
+    const id = nextId.current++;
+    setMsgs((all) => [...all, { id, role: "assistant", text: "", state: "streaming" }]);
+    const c = new AbortController();
+    ctl.current = c;
+    streamChat(chatBody(profileId, focus, text, history), (e) => {
+      if (e.event === "meta") patch(id, (m) => ({ ...m, mode: e.data.mode }));
+      else if (e.event === "token") patch(id, (m) => ({ ...m, text: m.text + e.data.text }));
+      else if (e.event === "support") patch(id, (m) => ({ ...m, support: e.data }));
+      else if (e.event === "error") patch(id, (m) => ({ ...m, state: "error", note: e.data.message, retry: true }));
+      else if (e.event === "done") patch(id, (m) => ({ ...m, text: m.text.trim(), state: e.data.stopped ? "stopped" : "done" }));
+    }, c.signal).catch((err: ApiError) => {
+      if (err.status === 410) onExpired();
+      patch(id, (m) => ({ ...m, state: "error", ...problemText(err) }));
+    });
+  }
+
+  function send() {
+    const text = draft.trim();
+    if (!text || streaming) return;
+    const user: Msg = { id: nextId.current++, role: "user", text, state: "done" };
+    const past = msgs;
+    setMsgs((all) => [...all, user]);
+    setDraft("");
+    ask(text, past);
+  }
+
+  function stop() {
+    ctl.current?.abort();
+    setMsgs((all) => all.map((m) => (m.state === "streaming" ? { ...m, text: m.text.trim(), state: "stopped" } : m)));
+  }
+
+  function retry(failed: Msg) {
+    const i = msgs.findIndex((m) => m.id === failed.id);
+    const question = [...msgs.slice(0, i)].reverse().find((m) => m.role === "user");
+    if (!question) return;
+    const past = msgs.slice(0, msgs.indexOf(question));
+    setMsgs((all) => all.filter((m) => m.id !== failed.id));
+    ask(question.text, past);
+  }
+
+  const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); }
+  };
+
+  return (
+    <div className="veda-dock">
+      <Sheet open title="Talk to VEDA" eyebrow="AI guide" label="VEDA" size={size} onSize={setSize}
+        onClose={() => { ctl.current?.abort(); onClose(); }} forceLayout={forceLayout}>
+        <p className="veda-note">
+          An AI guide for reflection, not prediction or advice. What you type is sent to an AI service to answer you,
+          with personal details like dates and places hidden first. Nothing is saved: closing this panel ends the chat.
+        </p>
+        {focus && <p className="veda-focus">Looking at: <strong>{focusLabel(focus)}</strong></p>}
+        <div className="veda-log" role="log" aria-label="Conversation with VEDA" aria-busy={streaming}>
+          <div className="veda-msg veda-bot"><p>{GREETING}</p></div>
+          {msgs.map((m) => (
+            <div key={m.id} className={`veda-msg ${m.role === "user" ? "veda-me" : "veda-bot"}`}>
+              <span className="sr">{m.role === "user" ? "You said:" : "VEDA said:"}</span>
+              {m.support ? <Support card={m.support} /> : m.text
+                ? m.text.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)
+                : m.state === "streaming" ? <p className="veda-typing" aria-label="VEDA is writing">…</p> : null}
+              {m.mode === "prepared" && m.state !== "streaming" && <p className="veda-tag">From your chart's facts, without AI</p>}
+              {m.state === "stopped" && <p className="veda-tag">Stopped</p>}
+              {m.state === "error" && (
+                <div role="alert" className="veda-err">
+                  <span>{m.note}</span>
+                  {m.retry && <button type="button" className="btn btn-ghost btn-sm" onClick={() => retry(m)} disabled={streaming}>Retry</button>}
+                </div>
+              )}
+            </div>
+          ))}
+          <div ref={end} />
+        </div>
+        <form className="veda-form" onSubmit={(e) => { e.preventDefault(); send(); }}>
+          <label htmlFor="veda-input" className="sr">Your message to VEDA</label>
+          <textarea id="veda-input" value={draft} maxLength={MAX_MESSAGE} rows={2} placeholder="Ask about your chart…"
+            onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} aria-describedby="veda-count" />
+          <div className="veda-row">
+            <span id="veda-count" className="veda-count">{draft.length} / {MAX_MESSAGE}</span>
+            {streaming
+              ? <button type="button" className="btn btn-ghost btn-sm" onClick={stop}>Stop</button>
+              : <button type="submit" className="btn btn-gold btn-sm" disabled={!draft.trim()}>Send</button>}
+          </div>
+        </form>
+      </Sheet>
+    </div>
+  );
+}
+
+function Support({ card }: { card: SupportCard }) {
+  return (
+    <section className="veda-support" aria-label={card.title}>
+      <h3>{card.title}</h3>
+      <p>{card.text}</p>
+      <ul>
+        {card.contacts.map((c) => (
+          <li key={c.tel}>
+            <strong>{c.name}</strong>: <a href={`tel:${c.tel}`}>{c.tel}</a>
+            {c.also && <> or <a href={`tel:${c.also.replace(/-/g, "")}`}>{c.also}</a></>}. {c.detail}
+          </li>
+        ))}
+      </ul>
+      <p>{card.outside}</p>
+      <p>{card.close}</p>
+    </section>
+  );
+}

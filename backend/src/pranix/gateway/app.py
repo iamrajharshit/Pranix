@@ -20,6 +20,7 @@ from fastapi.responses import JSONResponse
 
 from .. import __version__
 from ..cardimg.render import CardImageUnavailable, Renderer
+from ..chat.service import ChatService
 from ..config.settings import Settings, get_settings
 from ..ephemeris import selftest, swe
 from ..ephemeris.master import SCHEMA_VERSION
@@ -31,7 +32,7 @@ from ..insight.pipeline import InsightService
 from ..llmgw.build import reword_gap_s, router
 from ..obs.logging import configure
 from ..store.cache import open_cache, start_purger
-from . import routes_charts, routes_geo, routes_insights, routes_inspect, routes_profiles, web
+from . import routes_charts, routes_chat, routes_geo, routes_insights, routes_inspect, routes_profiles, web
 from .guest_store import GuestStore
 from .problems import install
 from .ratelimit import TokenBucket
@@ -39,6 +40,8 @@ from .ratelimit import TokenBucket
 log = structlog.get_logger()
 access = structlog.get_logger("pranix.access")
 MAX_BODY_BYTES = 8_192
+# VEDA (V1): a message plus six turns of history, each at its maximum length, still fits
+PATH_BODY_BYTES = {"/v1/chat": 20_480}
 
 
 _PLAIN = {
@@ -130,12 +133,13 @@ class BodyLimit:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
+        limit = PATH_BODY_BYTES.get(scope.get("path", ""), self.limit)
         length = dict(scope.get("headers") or []).get(b"content-length")
         if length is not None:
             if not length.isdigit():
                 await self._refuse(send, 400)
                 return
-            if int(length) > self.limit:
+            if int(length) > limit:
                 await self._refuse(send, 413)
                 return
         parts: list[bytes] = []
@@ -146,7 +150,7 @@ class BodyLimit:
                 return
             chunk = message.get("body", b"")
             size += len(chunk)
-            if size > self.limit:
+            if size > limit:
                 await self._refuse(send, 413)
                 return
             parts.append(chunk)
@@ -220,6 +224,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         yield
         stop_purger()
         app.state.card_pool.shutdown(wait=False, cancel_futures=True)
+        app.state.chat_pool.shutdown(wait=False, cancel_futures=True)
         if app.state.insights.rewording is not None:
             app.state.insights.rewording.stop()
 
@@ -241,6 +246,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # One bounded pool for every card stream (bug bounty, 26 Nov): a pool per stream meant four threads per
     # open dashboard, and the stream itself held one of the 40 request threads while it waited.
     app.state.card_pool = ThreadPoolExecutor(max_workers=settings.card_workers, thread_name_prefix="cards")
+    app.state.chat_pool = ThreadPoolExecutor(max_workers=settings.chat_workers, thread_name_prefix="chat")
     app.state.limits = {
         "places": TokenBucket(settings.rate_places_per_min),
         "profiles": TokenBucket(settings.rate_profiles_per_min),
@@ -248,6 +254,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         "images": TokenBucket(settings.rate_images_per_min),
         "inspect": TokenBucket(settings.rate_inspect_per_min),
         "inspect_reading": TokenBucket(settings.rate_inspect_reading_per_min),
+        "chat": TokenBucket(settings.rate_chat_per_hour / 60, burst=settings.rate_chat_per_hour),  # per hour
     }
     app.state.renderer = None
     app.state.image_cache = {}
@@ -272,6 +279,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         background=app.state.llm.background,
         allow_drafts=settings.allow_drafts,
     )
+    # V1: VEDA. Typed text only on the chat chain (Groq, then the local model; D32, D82)
+    app.state.chat = ChatService(app.state.llm.chain("veda_chat"), app.state.library)
     install(app)
     app.add_middleware(Guard)  # innermost of ours, so the access log below still sees the 500
 
@@ -332,6 +341,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(routes_insights.router)
     app.include_router(routes_charts.router)
     app.include_router(routes_inspect.router)
+    app.include_router(routes_chat.router)
     app.state.spa = web.install(app, settings.web_dist)  # after the API routes so they win
     return app
 
