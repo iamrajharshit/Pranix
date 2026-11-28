@@ -278,6 +278,11 @@ test("VEDA answers from the chart and shows support for a crisis message (V1)", 
   await expect(card.getByRole("link", { name: "14416" })).toHaveAttribute("href", "tel:14416");
   await axe(page);
 
+  // Only the conversation scrolls: it ends above the message box and never runs under or below it
+  const scroll = await veda.locator(".veda-scroll").boundingBox();
+  const form = await veda.locator(".veda-form").boundingBox();
+  expect(scroll!.y + scroll!.height).toBeLessThanOrEqual(form!.y + 1);
+
   await veda.getByRole("button", { name: "Close veda" }).click();
   await expect(page.getByRole(isMobile ? "dialog" : "region", { name: "VEDA" })).toHaveCount(0);
 });
