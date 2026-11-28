@@ -47,11 +47,19 @@ export function VedaPanel({ profileId, focus, onClose, onExpired, forceLayout }:
   const [size, setSize] = useState<SheetSize>("full");
   const nextId = useRef(1);
   const ctl = useRef<AbortController | null>(null);
-  const end = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const pinned = useRef(true);                                // follow new text only while at the bottom
   const streaming = msgs.some((m) => m.state === "streaming");
 
   useEffect(() => () => ctl.current?.abort(), []);            // closing the panel stops an answer in flight
-  useEffect(() => { end.current?.scrollIntoView?.({ block: "end" }); }, [msgs]);
+  useEffect(() => {
+    const el = scroller.current;
+    if (el && pinned.current) el.scrollTop = el.scrollHeight;
+  }, [msgs]);
+  const onScroll = () => {
+    const el = scroller.current;
+    if (el) pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+  };
 
   const patch = (id: number, f: (m: Msg) => Msg) => setMsgs((all) => all.map((m) => (m.id === id ? f(m) : m)));
 
@@ -78,6 +86,7 @@ export function VedaPanel({ profileId, focus, onClose, onExpired, forceLayout }:
   function send() {
     const text = draft.trim();
     if (!text || streaming) return;
+    pinned.current = true;                                    // your own message always scrolls into view
     const user: Msg = { id: nextId.current++, role: "user", text, state: "done" };
     const past = msgs;
     setMsgs((all) => [...all, user]);
@@ -107,6 +116,7 @@ export function VedaPanel({ profileId, focus, onClose, onExpired, forceLayout }:
     <div className="veda-dock">
       <Sheet open title="Talk to VEDA" eyebrow="AI guide" label="VEDA" size={size} onSize={setSize}
         onClose={() => { ctl.current?.abort(); onClose(); }} forceLayout={forceLayout}>
+        <div className="veda-scroll" ref={scroller} onScroll={onScroll}>
         <p className="veda-note">
           An AI guide for reflection, not prediction or advice. What you type is sent to an AI service to answer you,
           with personal details like dates and places hidden first. Nothing is saved: closing this panel ends the chat.
@@ -130,7 +140,7 @@ export function VedaPanel({ profileId, focus, onClose, onExpired, forceLayout }:
               )}
             </div>
           ))}
-          <div ref={end} />
+        </div>
         </div>
         <form className="veda-form" onSubmit={(e) => { e.preventDefault(); send(); }}>
           <label htmlFor="veda-input" className="sr">Your message to VEDA</label>
