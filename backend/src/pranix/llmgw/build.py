@@ -52,17 +52,25 @@ def cloud_links(s: Settings) -> list[Link]:
     links: list[Link] = []
     if s.gemini_api_key is not None:
         key = s.gemini_api_key.get_secret_value()
-        links += [Link(Gemini(key, m), TokenBucket(s.gemini_rpm)) for m in s.gemini_models]
+        links += [Link(Gemini(key, m, s.gemini_thinking_level), TokenBucket(s.gemini_rpm)) for m in s.gemini_models]
     if s.groq_api_key is not None:
-        links.append(groq_link(s))
+        links += [groq_link(s, m) for m in s.groq_models]
     return links
 
 
-def groq_link(s: Settings) -> Link:
+def groq_link(s: Settings, model: str) -> Link:
+    """One link per Groq model: the free plan limits each model separately. Requests and tokens a minute
+    are both split between chat and readings, so readings can't use up what VEDA needs (D82, D87)."""
     assert s.groq_api_key is not None
     chat = round(s.groq_rpm * s.groq_chat_share)
     shares = {"chat": TokenBucket(max(chat, 1)), "reading": TokenBucket(max(s.groq_rpm - chat, 1))}
-    return Link(Groq(s.groq_api_key.get_secret_value(), s.groq_model), TokenBucket(s.groq_rpm), shares=shares)
+    chat_t = round(s.groq_tpm * s.groq_chat_token_share)
+    tokens = {
+        "chat": TokenBucket(max(chat_t, 1), burst=max(chat_t, 1)),
+        "reading": TokenBucket(max(s.groq_tpm - chat_t, 1), burst=max(s.groq_tpm - chat_t, 1)),
+    }
+    provider = Groq(s.groq_api_key.get_secret_value(), model, s.groq_reasoning_effort)
+    return Link(provider, TokenBucket(s.groq_rpm), shares=shares, tokens=tokens)
 
 
 @dataclass

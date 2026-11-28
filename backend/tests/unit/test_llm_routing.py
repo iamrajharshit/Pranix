@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """G1 (D82): AI tasks, the data-class guard, per-task budgets and streaming."""
 
+import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
@@ -80,12 +81,12 @@ def test_router_builds_safe_chains_for_every_mode() -> None:
         return [li.provider.name for li in r.chains[chain].links]
 
     r = router(Settings(env="test", **KEYS))
-    assert names(r, "reading") == ["gemini", "gemini", "groq", "gemma"]
-    assert names(r, "chat") == ["groq", "gemma"]  # never Gemini free
+    assert names(r, "reading") == ["gemini", "gemini", "groq", "groq", "gemma"]  # two models each (D87)
+    assert names(r, "chat") == ["groq", "groq", "gemma"]  # never Gemini free
     assert r.chains["chat"].links[0] is r.chains["reading"].links[2]  # one link: one breaker, one quota
     assert r.chain("veda_chat") is r.chains["chat"] and r.chain("inspect_reading") is r.chains["reading"]
     cloud = router(Settings(env="test", llm_chains="cloud", **KEYS))
-    assert names(cloud, "chat") == ["groq"]
+    assert names(cloud, "chat") == ["groq", "groq"]
     dev = router(Settings(env="test", llm_chains="dev", **KEYS))
     assert names(dev, "reading") == names(dev, "chat") == ["gemma"]
     fake = router(Settings(env="test", llm_fake="ok"))
@@ -232,3 +233,83 @@ def test_custom_task_uses_its_own_timeout() -> None:
     Chain([link(Timed(reply={}))]).generate("s", "u", module="m", task=quick)
     Chain([link(Timed(reply={}), timeout=90.0)]).generate("s", "u", module="m", task=quick)
     assert seen == [3.0, 90.0]  # the local link's own longer timeout still wins
+
+
+# ---------- D87: models, token budgets, reasoning, status codes ----------
+
+
+def test_default_models_are_pinned_and_each_groq_model_has_its_own_budget() -> None:
+    s = Settings(env="test", gemini_api_key="g", groq_api_key="q")
+    links = insights_chain_links(s)
+    assert [li.provider.model for li in links] == [
+        "gemini-3.8-flash", "gemini-3.6-flash", "openai/gpt-oss-120b", "openai/gpt-oss-20b"
+    ]  # fmt: skip
+    groq = links[2]
+    assert groq.bucket is not links[3].bucket  # the free plan limits each model separately
+    assert groq.tokens["chat"].capacity == 5600 and groq.tokens["reading"].capacity == 2400
+
+
+def insights_chain_links(s: Settings) -> list:  # type: ignore[type-arg]
+    return list(router(s).chains["reading"].links)
+
+
+def test_token_budget_skips_a_provider_before_it_refuses() -> None:
+    from pranix.llmgw.chain import Chain, Link
+    from pranix.llmgw.providers import Stub
+    from pranix.llmgw.tasks import TASKS
+    from pranix.util.tokenbucket import TokenBucket
+
+    first, second = Stub(name="groq", pieces=("Hi.",)), Stub(name="gemma", pieces=("Hi.",))
+    tight = Link(first, TokenBucket(100), tokens={"chat": TokenBucket(1000, burst=1000)})
+    chain = Chain([tight, Link(second, TokenBucket(100))])
+    task = TASKS["veda_chat"]  # 450 tokens out at most
+    assert chain.stream("s", "u" * 1200, task=task, module="chat").provider == "groq"  # ~750: fits
+    assert chain.stream("s", "u" * 1200, task=task, module="chat").provider == "gemma"  # the budget is spent
+    assert first.calls == 1
+
+
+def test_a_reading_costs_less_than_its_groq_token_share() -> None:
+    s = Settings(env="test", groq_api_key="q")
+    share = router(s).chains["reading"].links[0].tokens["reading"].capacity
+    assert share >= 1800  # a card reading: about 1,100 tokens in, at most 700 out
+
+
+def test_provider_payloads_follow_each_models_rules(monkeypatch: pytest.MonkeyPatch) -> None:
+    from pranix.llmgw import providers as p
+
+    sent: list[dict] = []  # type: ignore[type-arg]
+
+    def fake_post(url: str, headers: dict, payload: dict, timeout: float) -> dict:  # type: ignore[type-arg]
+        sent.append(payload)
+        if "generateContent" in url:
+            return {"candidates": [{"content": {"parts": [{"text": "{}"}]}}]}
+        return {"choices": [{"message": {"content": "{}"}}]}
+
+    monkeypatch.setattr(p, "_post", fake_post)
+    p.Gemini("k", "gemini-3.8-flash", "low").generate("s", "u", 5)
+    p.Groq("k", "openai/gpt-oss-120b", "low").generate("s", "u", 5)
+    p.Groq("k", "some-other-model", "low").generate("s", "u", 5)
+    gemini, gpt_oss, other = sent
+    assert gemini["generationConfig"] == {
+        "responseMimeType": "application/json",
+        "thinkingConfig": {"thinkingLevel": "low"},
+    }
+    assert "temperature" not in gemini["generationConfig"]  # Gemini 3.x deprecated it
+    assert gpt_oss["reasoning_effort"] == "low" and gpt_oss["include_reasoning"] is False
+    assert "reasoning_effort" not in other and "include_reasoning" not in other
+
+
+def test_a_failed_call_logs_the_http_status(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import httpx
+
+    from pranix.llmgw import providers as p
+    from pranix.llmgw.chain import Chain, Link
+    from pranix.util.tokenbucket import TokenBucket
+
+    monkeypatch.setattr(p.httpx, "post", lambda *a, **k: httpx.Response(404, json={"error": "model_decommissioned"}))
+    chain = Chain([Link(p.Groq("k", "llama-3.3-70b-versatile"), TokenBucket(10))])
+    assert chain.generate("s", "u", module="growth") is None
+    out = capsys.readouterr().out  # key=value or JSON, depending on which test set up logging first
+    assert re.search(r"outcome\W+http\b", out) and re.search(r"status\W+404\b", out)

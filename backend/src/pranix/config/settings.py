@@ -74,10 +74,18 @@ class Settings(BaseSettings):
     # Library: production serves approved entries only (FR-LIB-03); dev/test also serve drafts.
     library_allow_drafts: bool | None = None
     # AI providers (insights chain, FR-LLM). Model names change: verify against each console.
-    gemini_models: list[str] = ["gemini-flash-latest", "gemini-flash-lite-latest"]
+    # D87 (owner, 28 Nov 2026): pinned stable models, never a "-latest" alias that can change under us
+    gemini_models: list[str] = ["gemini-3.8-flash", "gemini-3.6-flash"]
+    gemini_thinking_level: Literal["low", "medium", "high"] = "low"
     gemini_rpm: int = Field(default=10, ge=1)
-    groq_model: str = "llama-3.3-70b-versatile"
-    groq_rpm: int = Field(default=30, ge=1)
+    # D87: llama-3.3-70b-versatile was retired on 16 Aug 2026; gpt-oss is Groq's free production line
+    groq_models: list[str] = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
+    groq_rpm: int = Field(default=30, ge=1)  # free plan, per model
+    groq_tpm: int = Field(default=8000, ge=100)  # free plan tokens a minute, per model: the tight limit
+    groq_reasoning_effort: Literal["low", "medium", "high"] = "low"
+    # Share of those tokens kept for chat. Not the request share: a card reading costs about 1,800 tokens,
+    # so readings need at least that much a minute or Groq could never serve one (D87)
+    groq_chat_token_share: float = Field(default=0.7, ge=0.0, le=1.0)
     # Share of Groq's free quota kept for VEDA chat; readings get the rest (D82 §2 budgets, §6)
     groq_chat_share: float = Field(default=0.8, ge=0.0, le=1.0)
     # Local model (F5, D77): one setting group for both places it runs.
