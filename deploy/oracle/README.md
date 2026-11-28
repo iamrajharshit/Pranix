@@ -48,7 +48,7 @@ One-time setup on your Windows PC:
 Then run (point it at your SSH **public** key, the `.pub` file):
 ```powershell
 cd Pranix\deploy\oracle
-powershell -ExecutionPolicy Bypass -File .\create-instance.ps1 -SshKeyFile "$HOME\Downloads\ssh-key-2026-11-28.key.pub"
+pwsh -ExecutionPolicy Bypass -File .\create-instance.ps1 -SshKeyFile "$HOME\Downloads\ssh-key-2026-11-28.key.pub"
 ```
 Leave it running (the PC must stay awake). It beeps and prints the public IP when the server exists.
 Be patient rather than fast: hammering the API can get a tenancy locked.
