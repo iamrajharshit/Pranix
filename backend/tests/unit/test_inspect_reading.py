@@ -209,3 +209,11 @@ def test_sign_level_reading_works_without_a_birth_time() -> None:
     out = service(Stub(error="down")).reading(moon)
     assert out.badge == "curated" and out.level == "sign" and out.headline == "Moon in Taurus, where it is exalted."
     assert facts_block(moon)["focus"] == "D1 Moon"
+
+
+def test_a_reading_that_misplaces_a_planet_falls_back_to_curated() -> None:
+    from pranix.insight.placements import truth_of
+
+    bad = {**GOOD, "interactions": "Mercury sits with Jupiter, and Saturn is in the fifth house too."}
+    assert service(Stub(reply=bad)).reading(JUP, truth_of(KNOWN)).badge == "curated"
+    assert service(Stub(reply=GOOD)).reading(JUP, truth_of(KNOWN)).badge == "ai"

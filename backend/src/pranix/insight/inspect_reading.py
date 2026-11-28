@@ -34,6 +34,7 @@ from .entities import unknown_entities
 from .inspect_facts import NODES, facts_block
 from .inspect_text import _Text
 from .library import Library
+from .placements import Truth, wrong_claims
 from .rewording import Job, Rewording
 from .validators import GuardrailError, check_text
 
@@ -206,13 +207,14 @@ class InspectReadingService:
         self._flights: weakref.WeakValueDictionary[str, Any] = weakref.WeakValueDictionary()
         self._flights_lock = threading.Lock()
 
-    def reading(self, b: InspectionBundle) -> InspectReading:
+    def reading(self, b: InspectionBundle, truth: Truth | None = None) -> InspectReading:
         """`b` is a dressed bundle. Raises GuardrailError only if the curated text itself fails (a library bug)."""
         draft = curated(b, self.locale, self.allow)
         check_reading(draft)
         if not self.chain.configured:
             return _answer(b, draft, "curated")
         job = self._job(b, draft)
+        job.truth = truth
         hit = self.cache.get(job.key)
         if hit is None:
             with self._flight(job.key):  # single-flight: one call per meaning at a time
@@ -275,6 +277,8 @@ class InspectReadingService:
             names = unknown_names(_prose(r), job.given)
             if names:
                 return self._reject("UNKNOWN_ENTITY", ", ".join(names))
+            if job.truth is not None and wrong_claims(_prose(r), job.truth):
+                return self._reject("WRONG_PLACEMENT", "prose")
             out.update(r.model_dump())
             return True
 

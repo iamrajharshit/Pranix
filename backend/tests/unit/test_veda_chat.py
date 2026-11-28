@@ -276,3 +276,13 @@ def test_a_provider_that_fails_mid_answer_ends_with_an_error() -> None:
     events = run(ChatService(chain(Flaky()), LIB), "hi")
     assert events[-1][0] == "error" and events[-1][1]["code"] == "STREAM_FAILED"
     assert text(events).strip() == "Jupiter is warm here."
+
+
+def test_a_turn_replaces_a_sentence_that_misplaces_a_planet() -> None:
+    from pranix.insight.placements import truth_of
+
+    pieces = ("Venus is in Capricorn. ", "Saturn is placed in the seventh house. ", "Notice what steadies you.")
+    stub = Stub(pieces=pieces)
+    events = list(ChatService(chain(stub), LIB).turn(SETS, JUP, "love?", [], threading.Event(), truth_of(KNOWN)))
+    assert text(events).strip() == f"Venus is in Capricorn. {copy.SAFE_LINE} Notice what steadies you."
+    assert events[-1][1]["replaced"] == 1

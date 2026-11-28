@@ -24,6 +24,7 @@ from typing import Any
 import structlog
 
 from ..insight.library import Library
+from ..insight.placements import Truth
 from ..jyotish.bundle import InspectionSet
 from ..llmgw.chain import Chain
 from ..llmgw.providers import ProviderError
@@ -56,6 +57,7 @@ class ChatService:
         message: str,
         history: list[Turn],
         stop: threading.Event,
+        truth: Truth | None = None,
     ) -> Iterator[Event]:
         started = time.perf_counter()
         kind = screen(message)
@@ -84,7 +86,7 @@ class ChatService:
             return
 
         yield "meta", {"mode": "ai", "provider": stream.provider, **meta}
-        guard = Guard(ctx.given)
+        guard = Guard(ctx.given, truth)
         first_ms = None
         outcome = "done"
         try:

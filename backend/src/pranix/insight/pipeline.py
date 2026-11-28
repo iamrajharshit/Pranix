@@ -32,6 +32,7 @@ from .entities import unknown_entities
 from .facts import facts_for
 from .knowledge import knowledge_for
 from .library import Library, LibraryGap
+from .placements import truth_of, wrong_claims
 from .reading import CardReading, draft_of, merge
 from .rewording import Job, Rewording
 from .validators import GuardrailError, check_card
@@ -147,7 +148,7 @@ class InsightService:
             payload["knowledge"] = knowledge  # reviewed background (D80): draw on it, never copy it whole
         user = json.dumps(payload, ensure_ascii=False)
         given = user + json.dumps(curated, ensure_ascii=False)  # names the AI may use
-        return Job(module, key, user, given, curated, tuple(master["facts"]))
+        return Job(module, key, user, given, curated, tuple(master["facts"]), truth=truth_of(master))
 
     def _attempt(self, job: Job, chain: Chain) -> dict[str, Any] | None:
         module, curated = job.module, job.curated
@@ -170,6 +171,8 @@ class InsightService:
             names = unknown_entities(prose, job.given)
             if names:
                 return self._reject(module, "UNKNOWN_ENTITY", ", ".join(names))
+            if job.truth is not None and wrong_claims(prose, job.truth):
+                return self._reject(module, "WRONG_PLACEMENT", "prose")
             out.update(cand)
             return True
 

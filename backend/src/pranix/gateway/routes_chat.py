@@ -27,6 +27,7 @@ from ..chat.mask import mask
 from ..chat.router import Key
 from ..chat.service import Event
 from ..ephemeris.ruleset import load_ruleset
+from ..insight.placements import truth_of
 from ..jyotish import InspectionSet, build_set
 from .problems import ProblemError
 from .ratelimit import enforce
@@ -147,7 +148,7 @@ async def chat(request: Request, body: ChatRequest) -> StreamingResponse:
     focus = _focus(body, sets)
     history = [Turn(t.role, mask(t.text)) for t in body.history]
     stop = threading.Event()
-    turn = request.app.state.chat.turn(sets, focus, body.message, history, stop)
+    turn = request.app.state.chat.turn(sets, focus, body.message, history, stop, truth_of(item.master))
     return StreamingResponse(
         _relay(turn, stop, request.app.state.chat_pool),
         media_type="text/event-stream",

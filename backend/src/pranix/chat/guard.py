@@ -4,7 +4,8 @@
 Pieces arrive in any size; a sentence is sent only once it is complete and has passed the same checks
 as every reading (no numerals, fear, medical words or template tokens) plus the entity check against
 the chart facts (planets, signs, stars, houses and charts that the facts never mention). A failing
-sentence is replaced by one calm line and counted; its words are never logged (rule 3).
+sentence is replaced by one calm line and counted; its words are never logged (rule 3). A sentence that
+puts a planet in a house or sign the chart doesn't is replaced too (insight.placements).
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from collections.abc import Iterator
 import structlog
 
 from ..insight.inspect_reading import unknown_names
+from ..insight.placements import Truth, wrong_claims
 from ..insight.validators import GuardrailError, check_text
 from .copy import SAFE_LINE
 
@@ -26,8 +28,8 @@ _MARKUP = re.compile(r"^\s*(?:[#>*-]+|\d+[.)])\s+|\*\*|__|`")
 
 
 class Guard:
-    def __init__(self, given: str) -> None:
-        self.given = given
+    def __init__(self, given: str, truth: Truth | None = None) -> None:
+        self.given, self.truth = given, truth
         self.buffer = ""
         self.sent = 0
         self.replaced = 0
@@ -68,6 +70,8 @@ class Guard:
             rule = e.rule
         if rule is None and unknown_names(text, self.given):
             rule = "UNKNOWN_ENTITY"
+        if rule is None and self.truth is not None and wrong_claims(text, self.truth):
+            rule = "WRONG_PLACEMENT"  # "Saturn is in the seventh house" when it sits in the third
         if rule is not None:
             self.replaced += 1
             self.rules.append(rule)

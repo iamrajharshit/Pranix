@@ -19,6 +19,7 @@ from fastapi import APIRouter, Header, Request, Response
 from ..ephemeris.ruleset import load_ruleset
 from ..insight.inspect_reading import InspectReading
 from ..insight.inspect_text import with_text
+from ..insight.placements import truth_of
 from ..jyotish import InspectionSet, build_set
 from .guest_store import GuestChart
 from .problems import ProblemError
@@ -67,7 +68,7 @@ def inspect_reading(
     if bundle is None:  # a house without a birth time (D56)
         raise ProblemError(422, "BIRTH_TIME_REQUIRED", "Houses need your birth time.")
     started = time.perf_counter()
-    out: InspectReading = request.app.state.inspect_readings.reading(bundle)
+    out: InspectReading = request.app.state.inspect_readings.reading(bundle, truth_of(item.master))
     log.info(
         "inspect.reading",
         chart=chart,
