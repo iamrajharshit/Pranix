@@ -1,0 +1,25 @@
+{
+  "badge": "curated",
+  "bridge": "It has less dignity in the D9, so what it expresses outwardly asks for conscious care to stay steady over time.",
+  "chart": "d1",
+  "core": "Jupiter in the fifth house brings wisdom to learning, creativity and the guidance of children and students. It matures as you teach by example as much as by advice. Own sign: the planet is at home here, steady and self-directed, answering to no other lord in this sign.",
+  "fact_ids": [
+    "d1.jupiter.placement",
+    "d1.jupiter.dispositor",
+    "d1.jupiter.houses_ruled",
+    "d1.jupiter.sits_with",
+    "d1.jupiter.aspects",
+    "d1.jupiter.either_side",
+    "d1.jupiter.other_chart"
+  ],
+  "headline": "Jupiter in your fifth house, in Sagittarius, its own sign.",
+  "interactions": "Planets in the same house blend their qualities, so each one's expression is coloured by its companions.",
+  "level": "house",
+  "lord_and_chain": "Final dispositor: the chain of sign lords ends with this planet in its own sign, a quiet anchor for the others.",
+  "prompt_version": null,
+  "target": {
+    "kind": "planet",
+    "ref": "Jupiter"
+  },
+  "try_this": []
+}

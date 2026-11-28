@@ -73,7 +73,7 @@ export default function ChartsSection({ m, profileId, tab, setTab, selected, set
   };
   const panel = (target || housesNeedTime) && (
     <Suspense fallback={<Skeleton label="Opening the inspector" widths={["50%", "90%", "70%"]} />}>
-    <InspectorPanel target={(target ?? housesNeedTime)!} needsTimeOnly={!!housesNeedTime} note={norm && norm.note === "D9_NEEDS_TIME" ? norm.note : null} load={load} size={size} onSize={setSize}
+    <InspectorPanel profileId={profileId} target={(target ?? housesNeedTime)!} needsTimeOnly={!!housesNeedTime} note={norm && norm.note === "D9_NEEDS_TIME" ? norm.note : null} load={load} size={size} onSize={setSize}
       onGo={(t) => open(t)} onClose={() => open(null)} onAddTime={onAddTime} onRetry={() => setNonce((n) => n + 1)} />
     </Suspense>
   );

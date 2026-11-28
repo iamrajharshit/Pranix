@@ -259,6 +259,126 @@
         "title": "HouseRef",
         "type": "object"
       },
+      "InspectReading": {
+        "additionalProperties": false,
+        "description": "GET /v1/profiles/{id}/inspect/reading.",
+        "properties": {
+          "badge": {
+            "enum": [
+              "ai",
+              "curated"
+            ],
+            "title": "Badge",
+            "type": "string"
+          },
+          "bridge": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bridge"
+          },
+          "chart": {
+            "enum": [
+              "d1",
+              "d9"
+            ],
+            "title": "Chart",
+            "type": "string"
+          },
+          "core": {
+            "maxLength": 900,
+            "minLength": 1,
+            "title": "Core",
+            "type": "string"
+          },
+          "fact_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fact Ids",
+            "type": "array"
+          },
+          "headline": {
+            "maxLength": 90,
+            "minLength": 1,
+            "title": "Headline",
+            "type": "string"
+          },
+          "interactions": {
+            "anyOf": [
+              {
+                "maxLength": 600,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interactions"
+          },
+          "level": {
+            "enum": [
+              "house",
+              "sign"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "lord_and_chain": {
+            "anyOf": [
+              {
+                "maxLength": 600,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lord And Chain"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "target": {
+            "$ref": "#/components/schemas/Target"
+          },
+          "try_this": {
+            "items": {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Try This",
+            "type": "array"
+          }
+        },
+        "required": [
+          "headline",
+          "core",
+          "target",
+          "chart",
+          "level",
+          "badge",
+          "fact_ids"
+        ],
+        "title": "InspectReading",
+        "type": "object"
+      },
       "InspectionBundle": {
         "additionalProperties": false,
         "properties": {
@@ -1463,6 +1583,83 @@
         "summary": "Stream Insights",
         "tags": [
           "insights"
+        ]
+      }
+    },
+    "/v1/profiles/{profile_id}/inspect/reading": {
+      "get": {
+        "operationId": "inspect_reading_v1_profiles__profile_id__inspect_reading_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "chart",
+            "required": true,
+            "schema": {
+              "enum": [
+                "d1",
+                "d9"
+              ],
+              "title": "Chart",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "planet",
+                "house"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "title": "Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectReading"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Inspect Reading",
+        "tags": [
+          "inspect"
         ]
       }
     },

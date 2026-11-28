@@ -39,6 +39,9 @@ class Job:
     curated: dict[str, Any]
     fact_ids: tuple[str, ...]
     attempts: int = 0
+    # Its own way to ask the model, when the job isn't a card (the Inspector Reading, I6). One worker
+    # serves both, so the local model still answers one request at a time.
+    run: Callable[[Job], dict[str, Any] | None] | None = field(default=None, repr=False)
 
 
 @dataclass
@@ -121,7 +124,7 @@ class Rewording:
             self.stats.pending = len(self._q)
         started = time.perf_counter()
         try:
-            out = None if self.is_cached(job.key) else self.run(job)
+            out = None if self.is_cached(job.key) else (job.run or self.run)(job)
             already = out is None and self.is_cached(job.key)
         except Exception as e:  # never let one bad job stop the worker; only the error type is logged
             log.warning("insight.reword", outcome="error", module=job.module, error=type(e).__name__)

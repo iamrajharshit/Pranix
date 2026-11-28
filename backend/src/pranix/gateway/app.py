@@ -25,6 +25,7 @@ from ..ephemeris import selftest, swe
 from ..ephemeris.master import SCHEMA_VERSION
 from ..ephemeris.ruleset import load_ruleset
 from ..geo.index import GeoIndex
+from ..insight.inspect_reading import InspectReadingService
 from ..insight.library import Library
 from ..insight.pipeline import InsightService
 from ..llmgw.build import reword_gap_s, router
@@ -246,6 +247,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         "insights": TokenBucket(settings.rate_insights_per_min),
         "images": TokenBucket(settings.rate_images_per_min),
         "inspect": TokenBucket(settings.rate_inspect_per_min),
+        "inspect_reading": TokenBucket(settings.rate_inspect_reading_per_min),
     }
     app.state.renderer = None
     app.state.image_cache = {}
@@ -259,6 +261,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         background=app.state.llm.background,
         reword_max=settings.background_reword_max,
         reword_gap_s=reword_gap_s(settings),
+    )
+    # I6: the Inspector Reading. Same cache and the same background worker as the cards, so the local
+    # model still answers one request at a time.
+    app.state.inspect_readings = InspectReadingService(
+        app.state.library,
+        app.state.llm.chain("inspect_reading"),
+        cache=app.state.cache,
+        rewording=app.state.insights.rewording,
+        background=app.state.llm.background,
+        allow_drafts=settings.allow_drafts,
     )
     install(app)
     app.add_middleware(Guard)  # innermost of ours, so the access log below still sees the 500

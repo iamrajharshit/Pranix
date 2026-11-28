@@ -70,7 +70,7 @@ test("the API serves the security headers the app relies on", async ({ request }
   expect(r.headers()["content-security-policy"]).toBeTruthy();
 });
 
-test("the Chart Inspector opens from the chart and keeps its target (I1)", async ({ page, isMobile }) => {
+test("the Chart Inspector opens from the chart, keeps its target and reads it (I1, I6)", async ({ page, isMobile }) => {
   await page.goto("/");
   await page.getByRole("checkbox").first().check();
   await page.getByRole("button", { name: "Start as guest" }).click();
@@ -109,6 +109,15 @@ test("the Chart Inspector opens from the chart and keeps its target (I1)", async
   await expect(page.locator(".ni svg .aspect")).toHaveCount(3);
   await expect(page.getByRole("button", { name: /^House nine, .*Saturn looks at it$/ })).toBeAttached();
   await axe(page);
+
+  // I6: the Reading tab asks the server only when opened; the test server's AI echoes the reviewed draft
+  await panel.getByRole("tab", { name: "Reading" }).click();
+  const reading = panel.getByRole("article", { name: "Reading" });
+  await expect(reading.getByText("AI-phrased")).toBeVisible();
+  await expect(reading.getByRole("heading", { name: "Saturn in your third house, in Libra, where it is exalted." })).toBeVisible();
+  await axe(page);
+  await panel.getByRole("tab", { name: "Snapshot" }).click();
+  await expect(panel.getByText("Looks at", { exact: true })).toBeVisible();
 
   await page.goBack(); // Back closes the Inspector in one step, however many targets were visited
   await expect(page).not.toHaveURL(/inspect=/);
