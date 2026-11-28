@@ -126,4 +126,25 @@ describe("VedaPanel", () => {
     expect(await screen.findByText("Your map was refreshed. Please send your message again.")).toBeTruthy();
     expect(onExpired).toHaveBeenCalledOnce();
   });
+
+  it("the developer view appears only when the server allows it (D88)", async () => {
+    const DEBUG = { screen: null, masked: "I was born in [masked]", added: ["D1 Saturn"], prompt_id: "veda-chat@1",
+      prompt: "CHART ... QUESTION:", provider: "groq (openai/gpt-oss-120b)", raw: "Saturn is placed in the seventh house.",
+      dropped: [{ rule: "WRONG_PLACEMENT", sentence: "Saturn is placed in the seventh house." }], first_token_ms: 420, ms: 900 };
+    reply = () => ok(sse([...ANSWER.slice(0, 4), ["debug", DEBUG], ANSWER[4]]));
+    const { unmount } = render(<VedaPanel profileId="p1" focus={null} onClose={() => {}} onExpired={() => {}} forceLayout="side" debug />);
+    type("hi");
+    const view = await screen.findByText("How VEDA answered (developer view)");
+    expect(bodies[0]).toMatchObject({ debug: true });
+    const box = view.closest("details") as HTMLElement;
+    expect(within(box).getByText("WRONG_PLACEMENT")).toBeTruthy();
+    expect(within(box).getByText(/first words after 420 ms/)).toBeTruthy();
+    unmount();
+    bodies = [];
+    render(<VedaPanel profileId="p1" focus={null} onClose={() => {}} onExpired={() => {}} forceLayout="side" />);
+    type("hi");
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect("debug" in bodies[0]).toBe(false);       // never asked for unless the server allows it
+  });
 });
+

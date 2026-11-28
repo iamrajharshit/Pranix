@@ -871,6 +871,7 @@
   "ephemeris_mode",
   "feature_flags",
   "feature_flags.chat",
+  "feature_flags.chat_debug",
   "feature_flags.inspect",
   "feature_flags.passkeys",
   "method",

@@ -16,21 +16,31 @@ export type ChatEvent =
   | { event: "support"; data: SupportCard }
   | { event: "cites"; data: { fact_ids: string[] } }
   | { event: "error"; data: { code: string; message: string } }
+  | { event: "debug"; data: DebugInfo }
   | { event: "done"; data: { replaced: number; stopped?: boolean } };
+
+/** D88, development only: what one turn sent and received. Never logged or stored by the server. */
+export type DebugInfo = {
+  screen: string | null; masked: string; note?: string; added?: string[]; prompt_id?: string; prompt?: string;
+  provider?: string; raw?: string; dropped?: { rule: string; sentence: string }[];
+  first_token_ms?: number | null; ms?: number;
+};
 
 export type ChatBody = {
   chart_ref: string;
   focus: { target: { chart: string; kind: string; ref: string } } | null;
   message: string;
   history: ChatTurn[];
+  debug?: boolean;
 };
 
 export const MAX_MESSAGE = 500;
 const MAX_HISTORY = 12;            // six turns (FR-LLM-13)
 const MAX_ANSWER = 1200;           // the server's limit for VEDA's past answers
 
-export function chatBody(profileId: string, focus: InspectTarget | null, message: string, past: ChatTurn[]): ChatBody {
+export function chatBody(profileId: string, focus: InspectTarget | null, message: string, past: ChatTurn[], debug = false): ChatBody {
   return {
+    ...(debug ? { debug: true } : {}),
     chart_ref: profileId,
     focus: focus ? { target: { chart: focus.chart, kind: focus.kind, ref: String(focus.ref) } } : null,
     message,

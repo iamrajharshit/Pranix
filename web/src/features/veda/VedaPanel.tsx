@@ -7,14 +7,14 @@ import type { ApiError } from "../../api/client";
 import { Sheet, type SheetSize } from "../../ui";
 import { HOUSE_WORDS } from "../inspector/model";
 import type { InspectTarget } from "../inspector/urlState";
-import { chatBody, MAX_MESSAGE, streamChat, type ChatTurn, type SupportCard } from "./stream";
+import { chatBody, MAX_MESSAGE, streamChat, type ChatTurn, type DebugInfo, type SupportCard } from "./stream";
 import { GREETING } from "./copy";
 
 type Mode = "ai" | "prepared" | "redirect" | "support";
 type Msg = {
   id: number; role: "user" | "assistant"; text: string;
   state: "streaming" | "done" | "stopped" | "error";
-  mode?: Mode; support?: SupportCard; note?: string; retry?: boolean;
+  mode?: Mode; support?: SupportCard; note?: string; retry?: boolean; debug?: DebugInfo;
 };
 
 export function focusLabel(t: InspectTarget): string {
@@ -35,8 +35,9 @@ function problemText(e: ApiError): { note: string; retry: boolean } {
   }
 }
 
-export function VedaPanel({ profileId, focus, onClose, onExpired, forceLayout }: {
+export function VedaPanel({ profileId, focus, onClose, onExpired, forceLayout, debug = false }: {
   profileId: string;
+  debug?: boolean;                      // D88: the server allows the developer view (never in prod)
   focus: InspectTarget | null;          // the Inspector's target, if one is open
   onClose(): void;
   onExpired(): void;
@@ -71,10 +72,11 @@ export function VedaPanel({ profileId, focus, onClose, onExpired, forceLayout }:
     setMsgs((all) => [...all, { id, role: "assistant", text: "", state: "streaming" }]);
     const c = new AbortController();
     ctl.current = c;
-    streamChat(chatBody(profileId, focus, text, history), (e) => {
+    streamChat(chatBody(profileId, focus, text, history, debug), (e) => {
       if (e.event === "meta") patch(id, (m) => ({ ...m, mode: e.data.mode }));
       else if (e.event === "token") patch(id, (m) => ({ ...m, text: m.text + e.data.text }));
       else if (e.event === "support") patch(id, (m) => ({ ...m, support: e.data }));
+      else if (e.event === "debug") patch(id, (m) => ({ ...m, debug: e.data }));
       else if (e.event === "error") patch(id, (m) => ({ ...m, state: "error", note: e.data.message, retry: true }));
       else if (e.event === "done") patch(id, (m) => ({ ...m, text: m.text.trim(), state: e.data.stopped ? "stopped" : "done" }));
     }, c.signal).catch((err: ApiError) => {
@@ -132,6 +134,7 @@ export function VedaPanel({ profileId, focus, onClose, onExpired, forceLayout }:
                 : m.state === "streaming" ? <p className="veda-typing" aria-label="VEDA is writing">…</p> : null}
               {m.mode === "prepared" && m.state !== "streaming" && <p className="veda-tag">From your chart's facts, without AI</p>}
               {m.state === "stopped" && <p className="veda-tag">Stopped</p>}
+              {m.debug && <HowAnswered d={m.debug} />}
               {m.state === "error" && (
                 <div role="alert" className="veda-err">
                   <span>{m.note}</span>
@@ -174,5 +177,26 @@ function Support({ card }: { card: SupportCard }) {
       <p>{card.outside}</p>
       <p>{card.close}</p>
     </section>
+  );
+}
+
+/** D88: the developer view under one answer. Only ever rendered when the server sends it. */
+function HowAnswered({ d }: { d: DebugInfo }) {
+  return (
+    <details className="veda-debug">
+      <summary>How VEDA answered (developer view)</summary>
+      <dl>
+        {d.screen && <><dt>Screen</dt><dd>{d.screen}</dd></>}
+        <dt>Your message, as sent</dt><dd>{d.masked}</dd>
+        {d.note && <><dt>Note</dt><dd>{d.note}</dd></>}
+        {d.provider && <><dt>Answered by</dt><dd>{d.provider}{d.first_token_ms != null && ` · first words after ${d.first_token_ms} ms`}{d.ms != null && ` · ${d.ms} ms in all`}</dd></>}
+        {d.added && d.added.length > 0 && <><dt>Also looked at</dt><dd>{d.added.join(", ")}</dd></>}
+        {d.dropped && d.dropped.length > 0 && (
+          <><dt>Sentences replaced</dt><dd><ul>{d.dropped.map((x, i) => <li key={i}><code>{x.rule}</code> {x.sentence}</li>)}</ul></dd></>
+        )}
+        {d.raw != null && <><dt>Raw answer, before the checks</dt><dd><pre>{d.raw}</pre></dd></>}
+        {d.prompt && <><dt>Prompt sent{d.prompt_id ? ` (system prompt ${d.prompt_id})` : ""}</dt><dd><pre>{d.prompt}</pre></dd></>}
+      </dl>
+    </details>
   );
 }

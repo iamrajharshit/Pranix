@@ -142,3 +142,22 @@ def test_logs_carry_no_text(c: TestClient, capsys: pytest.CaptureFixture[str]) -
     assert "chat.turn" in logs
     for leak in ("gentle", "Meera", "sister", "want to die", "patience", pid):
         assert leak not in logs, leak
+
+
+def test_debug_is_ignored_unless_switched_on(c: TestClient) -> None:
+    body = {"chart_ref": new(c), "message": "hello", "debug": True}
+    assert "debug" not in [e for e, _ in events(c.post("/v1/chat", json=body))]
+    assert c.get("/version").json()["feature_flags"]["chat_debug"] is False
+
+
+def test_debug_view_when_switched_on_and_still_nothing_in_logs(capsys: pytest.CaptureFixture[str]) -> None:
+    with app(llm_fake="ok", chat_debug=True) as dev:
+        assert dev.get("/version").json()["feature_flags"]["chat_debug"] is True
+        pid = new(dev)
+        capsys.readouterr()
+        evs = events(dev.post("/v1/chat", json={"chart_ref": pid, "message": "Tell me about Meera", "debug": True}))
+        d = dict(evs)["debug"]
+        assert d["raw"].startswith("This placement asks for patience") and "QUESTION:" in d["prompt"]
+        out = capsys.readouterr()
+        for leak in ("Meera", "patience", "QUESTION"):
+            assert leak not in out.out + out.err, leak

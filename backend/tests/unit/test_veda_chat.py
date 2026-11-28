@@ -286,3 +286,40 @@ def test_a_turn_replaces_a_sentence_that_misplaces_a_planet() -> None:
     events = list(ChatService(chain(stub), LIB).turn(SETS, JUP, "love?", [], threading.Event(), truth_of(KNOWN)))
     assert text(events).strip() == f"Venus is in Capricorn. {copy.SAFE_LINE} Notice what steadies you."
     assert events[-1][1]["replaced"] == 1
+
+
+# ---------- D88: the developer view ----------
+
+
+def test_debug_event_shows_what_was_sent_and_what_came_back() -> None:
+    from pranix.insight.placements import truth_of
+
+    pieces = ("Venus is in Capricorn. ", "Saturn is placed in the seventh house. ", "Notice what steadies you.")
+    svc = ChatService(chain(Stub(pieces=pieces)), LIB)
+    events = list(svc.turn(SETS, JUP, "I was born in Pune. Saturn?", [], threading.Event(), truth_of(KNOWN), True))
+    kinds = [e for e, _ in events]
+    assert kinds[-3:] == ["debug", "cites", "done"]
+    d = dict(events)["debug"]
+    assert d["masked"] == "I was born in [masked]. Saturn?" and d["added"] == ["D1 Saturn"]
+    assert d["raw"] == "".join(pieces) and d["prompt_id"] == "veda-chat@1" and "QUESTION:" in d["prompt"]
+    assert d["dropped"] == [{"rule": "WRONG_PLACEMENT", "sentence": "Saturn is placed in the seventh house."}]
+    assert "Pune" not in json.dumps(d)  # masked before anything else saw it
+
+
+def test_no_debug_event_unless_asked() -> None:
+    events = run(ChatService(chain(Stub(pieces=("Hi.",))), LIB), "hello")
+    assert "debug" not in [e for e, _ in events]
+
+
+def test_debug_on_a_redirect_explains_no_ai_was_called() -> None:
+    events = list(ChatService(Chain([]), LIB).turn(SETS, JUP, "when will I marry?", [], threading.Event(), None, True))
+    want = {"screen": "prediction", "masked": "when will I marry?", "note": "Fixed reply; no AI was called."}
+    assert dict(events)["debug"] == want
+
+
+def test_prod_refuses_the_developer_view() -> None:
+    from pranix.config.settings import Settings
+
+    assert "chat_debug must be off in prod" in Settings(env="prod", chat_debug=True).problems()
+    assert not Settings(env="prod", chat_debug=True).chat_debug_on
+    assert Settings(env="dev", chat_debug=True).chat_debug_on

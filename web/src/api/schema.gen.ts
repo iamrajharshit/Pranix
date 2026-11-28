@@ -233,6 +233,11 @@ export interface components {
         ChatRequest: {
             /** Chart Ref */
             chart_ref: string;
+            /**
+             * Debug
+             * @default false
+             */
+            debug: boolean;
             focus?: components["schemas"]["ChatFocus"] | null;
             /** History */
             history?: components["schemas"]["ChatTurn"][];

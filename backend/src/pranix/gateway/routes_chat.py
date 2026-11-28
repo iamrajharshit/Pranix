@@ -65,6 +65,7 @@ class ChatRequest(BaseModel):
     focus: ChatFocus | None = None
     message: str = Field(min_length=1, max_length=500)  # FR-CHAT-05
     history: list[ChatTurn] = Field(default_factory=list, max_length=12)  # six turns (FR-LLM-13)
+    debug: bool = False  # D88: honoured only when PRANIX_CHAT_DEBUG is on outside prod; ignored otherwise
 
     @field_validator("message")
     @classmethod
@@ -148,7 +149,8 @@ async def chat(request: Request, body: ChatRequest) -> StreamingResponse:
     focus = _focus(body, sets)
     history = [Turn(t.role, mask(t.text)) for t in body.history]
     stop = threading.Event()
-    turn = request.app.state.chat.turn(sets, focus, body.message, history, stop, truth_of(item.master))
+    debug = body.debug and settings.chat_debug_on  # D88
+    turn = request.app.state.chat.turn(sets, focus, body.message, history, stop, truth_of(item.master), debug)
     return StreamingResponse(
         _relay(turn, stop, request.app.state.chat_pool),
         media_type="text/event-stream",
