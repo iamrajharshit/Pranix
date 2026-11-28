@@ -6,13 +6,14 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Master } from "../api/types";
 import ChartsSection, { type ChartTab } from "../dashboard/ChartsSection";
-import { clearInspectCache, type InspectionSet } from "../features/inspector/api";
+import { clearInspectCache, type InspectionSet, type InspectReading } from "../features/inspector/api";
 import { needsTime, summaryLines, titleOf, toSnapshot } from "../features/inspector/model";
 import sample from "../__fixtures__/sample_1984.json";
 import unknownSample from "../__fixtures__/sample_1984_unknown_time.json";
 import d1 from "../__fixtures__/inspect_1984_d1.json";
 import d9 from "../__fixtures__/inspect_1984_d9.json";
 import u1 from "../__fixtures__/inspect_1984_unknown_d1.json";
+import jupiterReading from "../__fixtures__/reading_1984_d1_jupiter.json";
 
 const D1 = d1 as unknown as InspectionSet, D9 = d9 as unknown as InspectionSet, U1 = u1 as unknown as InspectionSet;
 const PLANETS = ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"];
@@ -235,5 +236,93 @@ describe("ChartsSection with the Inspector on", () => {
     const panel = screen.getByRole("region", { name: "Inspector" });
     expect(within(panel).getByRole("button", { name: "Add a birth time" })).toBeTruthy();
     expect(within(panel).queryByRole("button", { name: /^Next/ })).toBeNull();
+  });
+});
+
+describe("the Reading tab (I6)", () => {
+  const CURATED = jupiterReading as unknown as InspectReading;
+  const AI: InspectReading = { ...CURATED, badge: "ai", prompt_version: "inspect@1", headline: "Wisdom that grows by sharing",
+    try_this: ["Teach one thing you love to someone this week"] };
+  let calls: string[] = [];
+  let answer: (u: string) => Response;
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  beforeEach(() => {
+    calls = [];
+    answer = () => json(CURATED);
+    vi.spyOn(window, "fetch").mockImplementation(async (url) => {
+      const u = String(url); calls.push(u);
+      if (u.includes("/inspect/reading")) return answer(u);
+      if (u.includes("/dasha")) return json([]);
+      return new Response(JSON.stringify(u.endsWith("/d9") ? D9 : D1), { status: 200, headers: { etag: '"x"', "content-type": "application/json" } });
+    });
+  });
+  function Harness() {
+    const [tab, setTab] = useState<ChartTab>("d1");
+    return <ChartsSection m={sample as unknown as Master} profileId="p1" tab={tab} setTab={setTab} selected={null} setSelected={() => {}} onExpired={() => {}} onAddTime={() => {}} inspect />;
+  }
+  const readings = () => calls.filter((u) => u.includes("/inspect/reading"));
+
+  it("is fetched only when opened, shows the curated badge and the server's sections", async () => {
+    window.history.replaceState(null, "", "/dashboard?inspect=d1.Jupiter");
+    render(<Harness />);
+    await screen.findByText("Jupiter in your fifth house, in Sagittarius, its own sign.");
+    expect(readings()).toEqual([]);                          // the Snapshot needs no AI
+    fireEvent.click(screen.getByRole("tab", { name: "Reading" }));
+    const article = await screen.findByRole("article", { name: "Reading" });
+    expect(readings()).toEqual(["/v1/profiles/p1/inspect/reading?chart=d1&kind=planet&ref=Jupiter"]);
+    expect(within(article).getByText("Curated")).toBeTruthy();
+    expect(within(article).getByRole("heading", { name: CURATED.headline })).toBeTruthy();
+    expect(within(article).getByText(CURATED.core)).toBeTruthy();
+    expect(within(article).getByRole("region", { name: "In the D9" }).textContent).toContain(CURATED.bridge!);
+    expect(within(article).queryByRole("region", { name: "Try this" })).toBeNull();  // curated has no ideas
+  });
+  it("an AI reading says so and lists its ideas; Next keeps the tab and reads the next target once", async () => {
+    answer = (u) => json(u.includes("Jupiter") ? AI : { ...CURATED, target: { kind: "planet", ref: "Venus" }, headline: "Venus reading" });
+    window.history.replaceState(null, "", "/dashboard?inspect=d1.Jupiter");
+    render(<Harness />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Reading" }));
+    const article = await screen.findByRole("article", { name: "Reading" });
+    expect(within(article).getByText("AI-phrased")).toBeTruthy();
+    expect(within(article).getByRole("region", { name: "Try this" }).textContent).toContain("Teach one thing");
+    fireEvent.click(screen.getByRole("button", { name: "Next: Venus" }));
+    expect(await screen.findByRole("heading", { name: "Venus reading" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Previous: Jupiter" }));
+    expect(await screen.findByRole("heading", { name: AI.headline })).toBeTruthy();
+    expect(readings().length).toBe(2);                         // Jupiter came from memory the second time
+  });
+  it("explains a failure calmly and retries", async () => {
+    let first = true;
+    answer = () => { if (first) { first = false; return json({ code: "INTERNAL_ERROR" }, 503); } return json(CURATED); };
+    window.history.replaceState(null, "", "/dashboard?inspect=d1.Jupiter");
+    render(<Harness />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Reading" }));
+    expect(await screen.findByText("The reading is unavailable right now. The Snapshot is complete.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("article", { name: "Reading" })).toBeTruthy();
+  });
+  it("a slow answer for an old target never replaces the new one", async () => {
+    let release: () => void = () => {};
+    answer = (u) => u.includes("Jupiter") ? json(AI) : json({ ...CURATED, headline: "Venus reading" });
+    const slow = new Promise<void>((r) => { release = r; });
+    vi.mocked(window.fetch).mockImplementation(async (url, init) => {
+      const u = String(url); calls.push(u);
+      if (u.includes("ref=Jupiter")) {
+        await slow;
+        if ((init as RequestInit | undefined)?.signal?.aborted) throw new DOMException("aborted", "AbortError");
+        return json(AI);
+      }
+      if (u.includes("/inspect/reading")) return answer(u);
+      if (u.includes("/dasha")) return json([]);
+      return new Response(JSON.stringify(D1), { status: 200, headers: { etag: '"x"', "content-type": "application/json" } });
+    });
+    window.history.replaceState(null, "", "/dashboard?inspect=d1.Jupiter");
+    render(<Harness />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Reading" }));
+    await screen.findByLabelText("Writing the reading");
+    fireEvent.click(screen.getByRole("button", { name: "Next: Venus" }));
+    expect(await screen.findByRole("heading", { name: "Venus reading" })).toBeTruthy();
+    release();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByRole("heading", { name: AI.headline })).toBeNull();
   });
 });

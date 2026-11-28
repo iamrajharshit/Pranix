@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The Chart Inspector panel (I1): renders what the server sends, in the D81 order. No astrology here.
-// Reading (I6) and Ask VEDA (V2) join as tabs later; until then the Snapshot needs no tab bar.
-import { Fragment } from "react";
-import { Chip, ChipLink, Sheet, Skeleton, type SheetSize } from "../../ui";
-import type { Load } from "./api";
+// Tabs: Snapshot (the engine's facts) and Reading (I6, fetched only when opened). Ask VEDA joins in V2.
+import { Fragment, useState } from "react";
+import { Chip, ChipLink, Sheet, Skeleton, TabPanel, Tabs, type SheetSize } from "../../ui";
+import { useInspectReading, type Load } from "./api";
 import { HOUSE_WORDS, needsTime, summaryLines, titleOf, toSnapshot } from "./model";
+import { ReadingView } from "./ReadingView";
 import { stepTarget, type InspectTarget } from "./urlState";
 
-export function InspectorPanel({ target, needsTimeOnly = false, note, load, size, onSize, onGo, onClose, onAddTime, onRetry, forceLayout }: {
+type View = "snapshot" | "reading";
+
+export function InspectorPanel({ profileId, target, needsTimeOnly = false, note, load, size, onSize, onGo, onClose, onAddTime, onRetry, forceLayout }: {
+  profileId: string;
   target: InspectTarget;
   needsTimeOnly?: boolean;           // a house link on an unknown-time profile (D81 §5): no data, just the reason
   note: "D9_NEEDS_TIME" | null;
@@ -21,6 +25,9 @@ export function InspectorPanel({ target, needsTimeOnly = false, note, load, size
   forceLayout?: "side" | "bottom";
 }) {
   const bundle = load.state === "ready" ? load.data.bundles[`${target.kind}:${target.ref}`] : undefined;
+  const [view, setView] = useState<View>("snapshot");      // kept while stepping through targets
+  const [again, setAgain] = useState(0);
+  const reading = useInspectReading(view === "reading" && bundle ? profileId : null, target, again);
   const signLevel = load.state === "ready" && load.data.level === "sign";
   const name = titleOf(bundle, target.kind, target.ref);
   const prev = stepTarget(target, -1), next = stepTarget(target, 1);
@@ -49,6 +56,13 @@ export function InspectorPanel({ target, needsTimeOnly = false, note, load, size
           </div>
         ) : !bundle ? <p style={{ margin: 0, color: "var(--text2)" }}>This view is not available yet.</p> : (
           <>
+            <Tabs<View> label="Inspector views" idBase="insp" value={view} onChange={setView}
+              tabs={[{ id: "snapshot", label: "Snapshot" }, { id: "reading", label: "Reading" }]} />
+            <TabPanel idBase="insp" id="reading" value={view}>
+              <ReadingView target={target} load={reading} onRetry={() => setAgain((n) => n + 1)} />
+            </TabPanel>
+            <TabPanel idBase="insp" id="snapshot" value={view}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             {bundle.summary && <p style={{ margin: 0, fontSize: 16, lineHeight: 1.55, color: "var(--text)" }}>{bundle.summary}</p>}
             {bundle.about && (
               // I5: what this house is about (approved library, D78)
@@ -91,6 +105,8 @@ export function InspectorPanel({ target, needsTimeOnly = false, note, load, size
                 <button type="button" className="btn btn-ghost btn-sm" style={{ alignSelf: "flex-start" }} onClick={onAddTime}>Add a birth time</button>
               </div>
             )}
+            </div>
+            </TabPanel>
           </>
         )}
       </>}

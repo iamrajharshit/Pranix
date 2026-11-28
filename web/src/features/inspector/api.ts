@@ -4,15 +4,17 @@
 import { useEffect, useState } from "react";
 import { ApiError } from "../../api/client";
 import type { components } from "../../api/schema.gen";
-import type { ChartId } from "./urlState";
+import type { ChartId, InspectTarget } from "./urlState";
 
 export type InspectionSet = components["schemas"]["InspectionSet"];
 export type InspectionBundle = components["schemas"]["InspectionBundle"];
+export type InspectReading = components["schemas"]["InspectReading"];
 
 const cache = new Map<string, { etag: string; data: InspectionSet }>();
 const inflight = new Map<string, Promise<InspectionSet>>();
+const readings = new Map<string, InspectReading>();
 
-export function clearInspectCache(): void { cache.clear(); inflight.clear(); }
+export function clearInspectCache(): void { cache.clear(); inflight.clear(); readings.clear(); }
 
 export async function loadInspectSet(profileId: string, chart: ChartId): Promise<InspectionSet> {
   const key = `${profileId}|${chart}`;
@@ -59,5 +61,50 @@ export function useInspectSet(profileId: string | null, chart: ChartId | null, r
       .catch((error: ApiError) => { if (live) setLoad({ state: "error", error }); });
     return () => { live = false; };
   }, [profileId, chart, retryKey]);
+  return load;
+}
+
+// ---------- I6: the Reading of one target ----------
+
+export type ReadingLoad = { state: "idle" | "loading" } | { state: "ready"; data: InspectReading } | { state: "error"; error: ApiError };
+
+const READING_TIMEOUT_MS = 30_000; // an AI answer may try more than one provider before curated text
+
+/** Fetched only when the Reading tab is open (plan §9). Kept per target for the tab's life; a new target
+ *  cancels the request in flight, so the last click wins (plan §16.2). */
+export function useInspectReading(profileId: string | null, target: InspectTarget | null, retryKey = 0): ReadingLoad {
+  const [load, setLoad] = useState<ReadingLoad>({ state: "idle" });
+  const key = profileId && target ? `${profileId}|${target.chart}|${target.kind}|${target.ref}` : null;
+  useEffect(() => {
+    if (!key || !profileId || !target) { setLoad({ state: "idle" }); return; }
+    const hit = readings.get(key);
+    if (hit) { setLoad({ state: "ready", data: hit }); return; }
+    setLoad({ state: "loading" });
+    const ctl = new AbortController();
+    let live = true;                         // false once the target changes or the tab closes
+    const timer = setTimeout(() => ctl.abort(), READING_TIMEOUT_MS);
+    const q = new URLSearchParams({ chart: target.chart, kind: target.kind, ref: String(target.ref) });
+    (async () => {
+      try {
+        const res = await fetch(`/v1/profiles/${encodeURIComponent(profileId)}/inspect/reading?${q}`, {
+          headers: { "x-requested-with": "pranix-spa" }, signal: ctl.signal,
+        });
+        if (!res.ok) {
+          let problem = null;
+          try { problem = await res.json(); } catch { /* not JSON */ }
+          if (live) setLoad({ state: "error", error: new ApiError(res.status, problem) });
+          return;
+        }
+        const data = (await res.json()) as InspectReading;
+        readings.set(key, data);
+        if (live) setLoad({ state: "ready", data });
+      } catch {
+        if (live) setLoad({ state: "error", error: new ApiError(0, null) }); // network, or our own timeout
+      } finally {
+        clearTimeout(timer);
+      }
+    })();
+    return () => { live = false; clearTimeout(timer); ctl.abort(); };
+  }, [key, retryKey]); // eslint-disable-line react-hooks/exhaustive-deps
   return load;
 }

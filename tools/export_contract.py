@@ -7,6 +7,7 @@ Writes, from the running code (never by hand):
   web/src/__fixtures__/sample_1984.json    the chart as the browser receives it, for the invented sample
   web/src/__fixtures__/sample_1984_unknown_time.json   the same birth with the time unknown
   web/src/__fixtures__/inspect_1984_{d1,d9,unknown_d1}.json   Chart Inspector sets for the same chart (I1)
+  web/src/__fixtures__/reading_1984_d1_jupiter.json   the curated Inspector Reading of D1 Jupiter (I6)
 
 `--check` writes nothing and exits 1 if any file is out of date (CI drift gate). The fixtures
 use a fixed `as_of` date so they change only when the engine, rulesets or contract change.
@@ -59,8 +60,11 @@ def outputs() -> dict[Path, str]:
     if swe.init(os.environ["PRANIX_EPHE_PATH"]) != "swieph":
         sys.exit("export_contract: Swiss Ephemeris files missing; run tools/fetch_ephe.sh first")
     from pranix.ephemeris.ruleset import load_ruleset
+    from pranix.insight.inspect_reading import InspectReadingService
     from pranix.insight.inspect_text import with_text
+    from pranix.insight.library import Library
     from pranix.jyotish import build_set
+    from pranix.llmgw.chain import Chain
 
     web = ROOT / "web" / "src"
     known = compute(GOLDEN, AS_OF)
@@ -70,6 +74,10 @@ def outputs() -> dict[Path, str]:
     def inspect(master: dict, chart: str) -> str:
         return _dump(with_text(build_set(master, chart, rs)).model_dump(mode="json"), quantize=True)  # type: ignore[arg-type]
 
+    def reading(master: dict, chart: str, key: str) -> str:
+        bundle = with_text(build_set(master, chart, rs)).bundles[key]  # type: ignore[arg-type]
+        return _dump(InspectReadingService(Library(allow_drafts=False), Chain([])).reading(bundle).model_dump(mode="json"))
+
     return {
         web / "api" / "openapi.json": _dump(create_app().openapi()),
         # what the browser receives: the public view (D86 item 3), not the engine's whole Master
@@ -78,6 +86,7 @@ def outputs() -> dict[Path, str]:
         web / "__fixtures__" / "inspect_1984_d1.json": inspect(known, "d1"),
         web / "__fixtures__" / "inspect_1984_d9.json": inspect(known, "d9"),
         web / "__fixtures__" / "inspect_1984_unknown_d1.json": inspect(unknown, "d1"),
+        web / "__fixtures__" / "reading_1984_d1_jupiter.json": reading(known, "d1", "planet:Jupiter"),
     }
 
 

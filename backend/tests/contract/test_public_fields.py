@@ -86,6 +86,8 @@ def answers() -> dict[str, Any]:
             out[f"open_{tag}"] = c.get(f"/v1/profiles/{pid}").json()
             out[f"dasha_{tag}"] = c.get(f"/v1/profiles/{pid}/dasha").json()
             out[f"inspect_d1_{tag}"] = c.get(f"/v1/profiles/{pid}/inspect/d1").json()
+            q = {"chart": "d1", "kind": "planet", "ref": "Moon"}  # I6: the Reading of one target
+            out[f"reading_{tag}"] = c.get(f"/v1/profiles/{pid}/inspect/reading", params=q).json()
             cards = []
             with c.stream("GET", f"/v1/profiles/{pid}/insights") as s:
                 for line in s.iter_lines():
@@ -94,6 +96,8 @@ def answers() -> dict[str, Any]:
             out[f"cards_{tag}"] = cards
             if known:
                 out["inspect_d9_known"] = c.get(f"/v1/profiles/{pid}/inspect/d9").json()
+                q = {"chart": "d1", "kind": "house", "ref": "7"}
+                out["reading_house_known"] = c.get(f"/v1/profiles/{pid}/inspect/reading", params=q).json()
         out["version"] = c.get("/version").json()
     return out
 
@@ -109,7 +113,7 @@ def test_every_answer_has_exactly_the_allowed_fields(answers: dict[str, Any]) ->
         assert not added and not removed, f"{name}: new {added[:8]} / gone {removed[:8]} (see test docstring)"
 
 
-@pytest.mark.parametrize("name", ["profile", "open", "dasha", "inspect_d1", "cards"])
+@pytest.mark.parametrize("name", ["profile", "open", "dasha", "inspect_d1", "cards", "reading"])
 @pytest.mark.parametrize("tag", ["known", "unknown"])
 def test_no_birth_data_or_internal_working_anywhere(answers: dict[str, Any], name: str, tag: str) -> None:
     a = answers[f"{name}_{tag}"]

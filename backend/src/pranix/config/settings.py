@@ -68,6 +68,7 @@ class Settings(BaseSettings):
     card_workers: int = Field(default=8, ge=1, le=64)
     rate_images_per_min: int = Field(default=10, ge=1)
     rate_inspect_per_min: int = Field(default=60, ge=1)  # cheap: built in milliseconds (plan §8)
+    rate_inspect_reading_per_min: int = Field(default=30, ge=1)  # may call an AI provider (plan §8)
     # Library: production serves approved entries only (FR-LIB-03); dev/test also serve drafts.
     library_allow_drafts: bool | None = None
     # AI providers (insights chain, FR-LLM). Model names change: verify against each console.

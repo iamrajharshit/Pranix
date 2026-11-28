@@ -132,6 +132,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/profiles/{profile_id}/inspect/reading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect Reading */
+        get: operations["inspect_reading_v1_profiles__profile_id__inspect_reading_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/profiles/{profile_id}/inspect/{chart}": {
         parameters: {
             query?: never;
@@ -245,6 +262,44 @@ export interface components {
             occupants: string[];
             /** Sign */
             sign: string;
+        };
+        /**
+         * InspectReading
+         * @description GET /v1/profiles/{id}/inspect/reading.
+         */
+        InspectReading: {
+            /**
+             * Badge
+             * @enum {string}
+             */
+            badge: "ai" | "curated";
+            /** Bridge */
+            bridge?: string | null;
+            /**
+             * Chart
+             * @enum {string}
+             */
+            chart: "d1" | "d9";
+            /** Core */
+            core: string;
+            /** Fact Ids */
+            fact_ids: string[];
+            /** Headline */
+            headline: string;
+            /** Interactions */
+            interactions?: string | null;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "house" | "sign";
+            /** Lord And Chain */
+            lord_and_chain?: string | null;
+            /** Prompt Version */
+            prompt_version?: string | null;
+            target: components["schemas"]["Target"];
+            /** Try This */
+            try_this?: string[];
         };
         /** InspectionBundle */
         InspectionBundle: {
@@ -721,6 +776,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inspect_reading_v1_profiles__profile_id__inspect_reading_get: {
+        parameters: {
+            query: {
+                chart: "d1" | "d9";
+                kind: "planet" | "house";
+                ref: string;
+            };
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectReading"];
                 };
             };
             /** @description Validation Error */
