@@ -12,7 +12,7 @@
 #   2. Create the network once in the console (you already have pranix-vcn with a public subnet).
 #
 # Run:
-#   powershell -ExecutionPolicy Bypass -File .\create-instance.ps1 -SshKeyFile "$HOME\Downloads\ssh-key-2026-11-28.key.pub"
+#   pwsh -ExecutionPolicy Bypass -File .\create-instance.ps1 -SshKeyFile "$HOME\Downloads\ssh-key-2026-11-28.key.pub"
 #
 # Errors and what the script does:
 #   "Out of host capacity" / "Out of capacity for shape" -> normal; tries the next availability domain, then waits
@@ -37,23 +37,33 @@ $Shape = "VM.Standard.A1.Flex"
 
 function Say([string]$text) { Write-Host ("[{0}] {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $text) }
 
+# On Windows the OCI CLI checks the key file's permissions by starting Windows PowerShell 5.1 with Get-Acl.
+# Started from PowerShell 7, that child inherits 7's module path, fails to load Get-Acl and prints an error
+# on stderr (the real answer still arrives on stdout). Skip that check; it is only a warning anyway.
+$env:OCI_CLI_SUPPRESS_FILE_PERMISSIONS_WARNING = "True"
+
 function Invoke-Oci([string[]]$OciArgs) {
     $ErrorActionPreference = "Continue"
-    $out = & oci @OciArgs 2>&1
+    $all = & oci @OciArgs 2>&1
     $code = $LASTEXITCODE
     $ErrorActionPreference = "Stop"
-    # Keep only genuine command output: drop PowerShell ErrorRecord lines a stderr write can produce
-    # (they stringify with "oci : " or similar prefixes, not the CLI's own JSON/text).
-    $lines = $out | ForEach-Object {
-        if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { $_.ToString() }
+    # Keep stdout (the CLI's JSON) apart from stderr (errors and notices), so a stray notice can never
+    # break JSON parsing. Text holds both, for matching error messages like "Out of host capacity".
+    $isErr = { $_ -is [System.Management.Automation.ErrorRecord] }
+    $outLines = @($all | Where-Object { -not (& $isErr) } | ForEach-Object { $_.ToString() })
+    $errLines = @($all | Where-Object { & $isErr } | ForEach-Object { $_.Exception.Message })
+    return [pscustomobject]@{
+        Code = $code
+        Out  = ($outLines -join "`n")
+        Err  = ($errLines -join "`n")
+        Text = (($errLines + $outLines) -join "`n")
     }
-    return [pscustomobject]@{ Code = $code; Text = ($lines -join "`n") }
 }
 
 function Json-Of($result) {
     if ($result.Code -ne 0) { throw "OCI CLI failed:`n$($result.Text)" }
     try {
-        return ($result.Text | ConvertFrom-Json)
+        return ($result.Out | ConvertFrom-Json)
     } catch {
         throw "OCI CLI returned text that wasn't JSON (exit code was 0):`n$($result.Text)"
     }
@@ -109,7 +119,7 @@ while ((Get-Date) -lt $deadline) {
             "--assign-public-ip", "true", "--display-name", $Name, "--ssh-authorized-keys-file", $SshKeyFile,
             "--wait-for-state", "RUNNING", "--max-wait-seconds", "900")
         if ($r.Code -eq 0) {
-            $inst = ($r.Text | ConvertFrom-Json).data
+            $inst = (Json-Of $r).data
             Say "Created! Instance $($inst.id) is $($inst.'lifecycle-state')."
             $vnics = (Json-Of (Invoke-Oci @("compute", "instance", "list-vnics", "--instance-id", $inst.id))).data
             $ip = ($vnics | Select-Object -First 1).'public-ip'
