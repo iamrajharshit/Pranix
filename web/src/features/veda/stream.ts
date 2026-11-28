@@ -11,7 +11,7 @@ export type SupportCard = {
   contacts: { name: string; detail: string; tel: string; also: string | null }[];
 };
 export type ChatEvent =
-  | { event: "meta"; data: { mode: "ai" | "prepared" | "redirect" | "support"; provider?: string; focus?: string | null; added?: string[] } }
+  | { event: "meta"; data: { mode: "ai" | "prepared" | "redirect" | "support"; provider?: string; focus?: string | null; added?: string[]; question?: string } }
   | { event: "token"; data: { text: string } }
   | { event: "support"; data: SupportCard }
   | { event: "cites"; data: { fact_ids: string[] } }
@@ -32,15 +32,17 @@ export type ChatBody = {
   message: string;
   history: ChatTurn[];
   debug?: boolean;
+  question_id?: string;   // V2: a suggested question; the server writes its text from the chart
 };
 
 export const MAX_MESSAGE = 500;
 const MAX_HISTORY = 12;            // six turns (FR-LLM-13)
 const MAX_ANSWER = 1200;           // the server's limit for VEDA's past answers
 
-export function chatBody(profileId: string, focus: InspectTarget | null, message: string, past: ChatTurn[], debug = false): ChatBody {
+export function chatBody(profileId: string, focus: InspectTarget | null, message: string, past: ChatTurn[], debug = false, questionId?: string): ChatBody {
   return {
     ...(debug ? { debug: true } : {}),
+    ...(questionId ? { question_id: questionId } : {}),
     chart_ref: profileId,
     focus: focus ? { target: { chart: focus.chart, kind: focus.kind, ref: String(focus.ref) } } : null,
     message,

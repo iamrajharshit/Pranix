@@ -241,8 +241,13 @@ export interface components {
             focus?: components["schemas"]["ChatFocus"] | null;
             /** History */
             history?: components["schemas"]["ChatTurn"][];
-            /** Message */
+            /**
+             * Message
+             * @default
+             */
             message: string;
+            /** Question Id */
+            question_id?: string | null;
         };
         /** ChatTarget */
         ChatTarget: {
@@ -404,6 +409,11 @@ export interface components {
             minute_note?: string | null;
             other_chart?: components["schemas"]["OtherChart"] | null;
             placement?: components["schemas"]["Placement"] | null;
+            /**
+             * Questions
+             * @default []
+             */
+            questions: components["schemas"]["SuggestedQuestion"][];
             same_house_other_chart?: components["schemas"]["HouseRef"] | null;
             /**
              * Sits With
@@ -540,6 +550,16 @@ export interface components {
             id: string;
             /** Version */
             version: number;
+        };
+        /**
+         * SuggestedQuestion
+         * @description V2: one Ask VEDA chip. The id is stable, so its answer is cached by meaning (T4).
+         */
+        SuggestedQuestion: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
         };
         /** Target */
         Target: {

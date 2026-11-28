@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# VEDA's suggested questions (V2, AI task T3): chosen by fixed rules from one Inspector target's facts,
+# shown as chips in Ask VEDA. No AI writes these. Placeholders are filled from the bundle; no numerals
+# (rule 2); calm, open questions (rule 13). Asked in the person's voice ("my", "me").
+#
+# DRAFT for the owner's review (28 Nov 2026). Production serves only approved library text (FR-LIB-03),
+# so until this says "approved" the chips appear in development only; the free-text box works anyway.
+status: draft
+reviewed: null
+
+planet:
+  placement_house: "What does {planet} in my {ordinal} house mean for me?"
+  placement_sign: "What does {planet} in {sign} mean for me?"
+  placement_options: "What can I say about {planet} without my birth time?"
+  dignity:
+    exalted: "{planet} is exalted here. How might that show up in my life?"
+    own: "{planet} is in its own sign. What does that strength look like?"
+    debilitated: "{planet} is debilitated here. How can I work with it kindly?"
+    enemy: "{planet} is in an enemy's sign. What does that ask of me?"
+  vargottama: "{planet} is in the same sign in my D1 and D9. Why does that matter?"
+  exchange: "What does the exchange between {a} and {b} mean for me?"
+  sits_with: "How do {planet} and {other} work together in my chart?"
+  looked_by: "What does {other}'s gaze add to {planet}?"
+  own_dispositor: "What does it mean that {planet} answers to no other planet?"
+  chain: "How does {lord}, the lord of {planet}'s sign, shape it?"
+  other_chart: "How does {planet} change in my {other_chart}?"
+
+house:
+  about: "What is my {ordinal} house about for me?"
+  empty: "My {ordinal} house is empty. What does that mean?"
+  occupied: "What do {names} bring to my {ordinal} house?"
+  lord: "Where is the lord of my {ordinal} house, and what does that say?"
+  looked_by: "What does {other}'s gaze add to my {ordinal} house?"
+  other_chart: "How does my {ordinal} house look in my {other_chart}?"

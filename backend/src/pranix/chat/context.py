@@ -85,10 +85,13 @@ def build(
     lib: Library,
     history: list[Turn],
     message: str,
+    whole_chart: bool = True,
 ) -> Context:
+    """`whole_chart=False` (V2 suggested questions): the focus facts only, so the answer depends on
+    nothing else in the chart and can be cached for every chart with the same focus facts (T4)."""
     d1 = sets["d1"]
-    chart = _chart_lines(d1)
-    parts = ["CHART (the person's birth chart, one line per planet):"]
+    chart = _chart_lines(d1) if whole_chart else []
+    parts = ["CHART (the person's birth chart, one line per planet):"] if chart else []
     parts += [f"[{i}] {t}" for i, t in chart]
     sentences = dict(chart)
     ids: list[str] = []
@@ -100,7 +103,7 @@ def build(
         name = label(c, b)
         if n == 0 and focus:
             focus_label = name
-            parts.append(f"\nFOCUS: {name} (the person is looking at this now)")
+            parts.append(f"{chr(10) if parts else ''}FOCUS: {name} (the person is looking at this now)")
         else:
             parts.append(f"\nALSO: {name} (the question mentions it)")
         for i, t in fact_lines(b):

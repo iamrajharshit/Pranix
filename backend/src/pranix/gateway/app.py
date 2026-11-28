@@ -280,7 +280,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_drafts=settings.allow_drafts,
     )
     # V1: VEDA. Typed text only on the chat chain (Groq, then the local model; D32, D82)
-    app.state.chat = ChatService(app.state.llm.chain("veda_chat"), app.state.library)
+    app.state.chat = ChatService(
+        app.state.llm.chain("veda_chat"),
+        app.state.library,
+        answers=app.state.llm.chain("veda_answer"),  # V2: questions written from facts (T4)
+        cache=app.state.cache,
+        allow_drafts=settings.allow_drafts,
+    )
     install(app)
     app.add_middleware(Guard)  # innermost of ours, so the access log below still sees the 500
 

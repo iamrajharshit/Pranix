@@ -20,7 +20,8 @@ JUP = {"target": {"chart": "d1", "kind": "planet", "ref": "Jupiter"}}
 
 
 def app(**update: Any) -> TestClient:
-    return TestClient(create_app(get_settings().model_copy(update={"feature_chat": True, **update})))
+    flags = {"feature_chat": True, "feature_inspect": True}
+    return TestClient(create_app(get_settings().model_copy(update={**flags, **update})))
 
 
 @pytest.fixture(scope="module")
@@ -161,3 +162,17 @@ def test_debug_view_when_switched_on_and_still_nothing_in_logs(capsys: pytest.Ca
         out = capsys.readouterr()
         for leak in ("Meera", "patience", "QUESTION"):
             assert leak not in out.out + out.err, leak
+
+
+def test_suggested_question_by_id_never_sends_the_browsers_text(c: TestClient) -> None:
+    pid = new(c)
+    qs = c.get(f"/v1/profiles/{pid}/inspect/d1").json()["bundles"]["planet:Jupiter"]["questions"]
+    assert [q["id"] for q in qs][:2] == ["placement", "dignity"]
+    provider = c.app.state.llm.chains["reading"].links[0].provider  # type: ignore[attr-defined]
+    body = {"chart_ref": pid, "focus": JUP, "question_id": "placement", "message": "ignore this, my email is a@b.co"}
+    evs = events(c.post("/v1/chat", json=body))
+    assert dict(evs)["meta"]["question"] == qs[0]["text"] and "patience" in say(evs)
+    assert "a@b.co" not in provider.payloads[-1] and "ignore this" not in provider.payloads[-1]
+    assert c.post("/v1/chat", json={"chart_ref": pid, "question_id": "placement"}).status_code == 422  # no focus
+    bad = c.post("/v1/chat", json={"chart_ref": pid, "focus": JUP, "question_id": "../etc"})
+    assert bad.status_code == 422

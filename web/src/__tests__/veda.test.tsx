@@ -4,6 +4,11 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { chatBody, parseEvents } from "../features/veda/stream";
 import { VedaPanel } from "../features/veda/VedaPanel";
+import { clearInspectCache } from "../features/inspector/api";
+import d1 from "../__fixtures__/inspect_1984_d1.json";
+
+const QS = [{ id: "placement", text: "What does Jupiter in my fifth house mean for me?" }, { id: "dignity", text: "Jupiter is in its own sign. What does that strength look like?" }];
+const SET = { ...d1, bundles: { ...d1.bundles, "planet:Jupiter": { ...d1.bundles["planet:Jupiter"], questions: QS } } };
 
 const sse = (events: [string, unknown][]) => events.map(([e, d]) => `event: ${e}\ndata: ${JSON.stringify(d)}\n\n`).join("");
 const ok = (body: string) => new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
@@ -145,6 +150,58 @@ describe("VedaPanel", () => {
     type("hi");
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect("debug" in bodies[0]).toBe(false);       // never asked for unless the server allows it
+  });
+});
+
+describe("V2: suggested questions and the focus", () => {
+  let bodies: Record<string, unknown>[] = [];
+  beforeEach(() => {
+    clearInspectCache();
+    bodies = [];
+    vi.spyOn(window, "fetch").mockImplementation(async (url, init) => {
+      const u = String(url);
+      if (u.includes("/inspect/")) return new Response(JSON.stringify(SET), { status: 200, headers: { etag: '"x"', "content-type": "application/json" } });
+      bodies.push(JSON.parse(String((init as RequestInit).body)));
+      return ok(sse([["meta", { mode: "ai", provider: "cache", focus: "D1 Jupiter", added: [], question: QS[0].text }], ...ANSWER.slice(1)]));
+    });
+  });
+  afterEach(() => vi.restoreAllMocks());
+  const JUPITER = { chart: "d1", kind: "planet", ref: "Jupiter" } as const;
+
+  it("shows this placement's questions; a tap sends the id, never text", async () => {
+    render(<VedaPanel profileId="p1" focus={JUPITER} onClose={() => {}} onExpired={() => {}} forceLayout="side" />);
+    const list = await screen.findByRole("list", { name: "Suggested questions" });
+    fireEvent.click(within(list).getByRole("button", { name: QS[0].text }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ question_id: "placement", message: "", focus: { target: { chart: "d1", kind: "planet", ref: "Jupiter" } } });
+    expect(await screen.findByText("Jupiter sits at home here. What do you love to teach?")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Suggested questions" })).toBeNull();   // only before the first message
+  });
+
+  it("the focus label clears for whole-chart questions, and follows a new click", async () => {
+    const { rerender } = render(<VedaPanel profileId="p1" focus={JUPITER} onClose={() => {}} onExpired={() => {}} forceLayout="side" />);
+    expect(screen.getByText("D1 Jupiter")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear the focus and ask about the whole chart" }));
+    expect(screen.queryByText("D1 Jupiter")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Your message to VEDA"), { target: { value: "What stands out?" } });
+    fireEvent.keyDown(screen.getByLabelText("Your message to VEDA"), { key: "Enter" });
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0].focus).toBeNull();
+    await screen.findByText("Jupiter sits at home here. What do you love to teach?");
+    rerender(<VedaPanel profileId="p1" focus={{ chart: "d9", kind: "planet", ref: "Venus" }} onClose={() => {}} onExpired={() => {}} forceLayout="side" />);
+    expect(screen.getByText("D9 Venus")).toBeTruthy();
+    expect(screen.getByText("Now looking at your D9 Venus.")).toBeTruthy();
+  });
+
+  it("a question from the Inspector's Ask VEDA tab is sent once", async () => {
+    const ask = { id: "dignity", text: QS[1].text, n: 1 };
+    const { rerender } = render(<VedaPanel profileId="p1" focus={JUPITER} onClose={() => {}} onExpired={() => {}} forceLayout="side" ask={ask} />);
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0].question_id).toBe("dignity");
+    expect(screen.getByText(QS[1].text)).toBeTruthy();
+    rerender(<VedaPanel profileId="p1" focus={JUPITER} onClose={() => {}} onExpired={() => {}} forceLayout="side" ask={ask} />);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(bodies).toHaveLength(1);
   });
 });
 

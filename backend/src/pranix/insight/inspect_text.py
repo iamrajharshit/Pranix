@@ -14,7 +14,8 @@ from typing import Any
 
 import yaml
 
-from ..jyotish.bundle import HouseAbout, InspectionBundle, InspectionSet, Line, MayChange
+from ..chat.questions import questions
+from ..jyotish.bundle import HouseAbout, InspectionBundle, InspectionSet, Line, MayChange, SuggestedQuestion
 
 
 @cache
@@ -226,6 +227,7 @@ def with_text(s: InspectionSet, locale: str = "en", allow_drafts: bool = False) 
             "minute_note": minute_note(b.may_change, locale),
             "about": about(b, t),
             "lines": lines(b, t),
+            "questions": [SuggestedQuestion(id=q.id, text=q.text) for q in questions(b, locale, allow_drafts)],
         }
         if b.placement is not None:
             update["placement"] = b.placement.model_copy(update={"dignity_gloss": gloss(b, locale)})

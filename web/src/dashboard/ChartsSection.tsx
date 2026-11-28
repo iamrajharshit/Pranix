@@ -12,6 +12,7 @@ import { NARROW, useMediaQuery } from "../ui/useMediaQuery";
 import { useQueryParam } from "../ui/useUrlState";
 
 // The panel, its model and the sheet load on first open, so the dashboard stays light (owner, 26 Nov).
+import type { AskVeda } from "../features/inspector/InspectorPanel";
 const InspectorPanel = lazy(() => import("../features/inspector/InspectorPanel").then((x) => ({ default: x.InspectorPanel })));
 import DashaTimeline from "./DashaTimeline";
 import NorthChart, { type ChartPlanet } from "./NorthChart";
@@ -21,9 +22,10 @@ export type ChartTab = "d1" | "d9" | "dasha";
 const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
 const options = (v: string[]) => (v.length === 2 ? `${v[0]} or ${v[1]}` : `any of ${v.length} signs from ${v[0]} to ${v[v.length - 1]}`);
 
-export default function ChartsSection({ m, profileId, tab, setTab, selected, setSelected, onExpired, onAddTime, inspect = false }: {
+export default function ChartsSection({ m, profileId, tab, setTab, selected, setSelected, onExpired, onAddTime, inspect = false, onAskVeda }: {
   m: Master; profileId: string; tab: ChartTab; setTab(t: ChartTab): void; selected: string | null; setSelected(id: string | null): void;
   onExpired(): void; onAddTime(): void; inspect?: boolean;
+  onAskVeda?: AskVeda;
 }) {
   const known = m.meta.birth_time_known;
   // Chart Inspector (I1, behind PRANIX_FEATURE_INSPECT): the open target lives in the address bar.
@@ -74,7 +76,7 @@ export default function ChartsSection({ m, profileId, tab, setTab, selected, set
   const panel = (target || housesNeedTime) && (
     <Suspense fallback={<Skeleton label="Opening the inspector" widths={["50%", "90%", "70%"]} />}>
     <InspectorPanel profileId={profileId} target={(target ?? housesNeedTime)!} needsTimeOnly={!!housesNeedTime} note={norm && norm.note === "D9_NEEDS_TIME" ? norm.note : null} load={load} size={size} onSize={setSize}
-      onGo={(t) => open(t)} onClose={() => open(null)} onAddTime={onAddTime} onRetry={() => setNonce((n) => n + 1)} />
+      onGo={(t) => open(t)} onClose={() => open(null)} onAddTime={onAddTime} onRetry={() => setNonce((n) => n + 1)} onAskVeda={onAskVeda} />
     </Suspense>
   );
   const ts = Object.fromEntries(m.flags.time_sensitive.map((t) => [t.fact_id, t.values]));

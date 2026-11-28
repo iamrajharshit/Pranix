@@ -323,3 +323,64 @@ def test_prod_refuses_the_developer_view() -> None:
     assert "chat_debug must be off in prod" in Settings(env="prod", chat_debug=True).problems()
     assert not Settings(env="prod", chat_debug=True).chat_debug_on
     assert Settings(env="dev", chat_debug=True).chat_debug_on
+
+
+# ---------- V2: suggested questions (T3) and their cached answers (T4) ----------
+
+
+def test_suggested_questions_follow_the_facts() -> None:
+    from pranix.chat.questions import questions
+
+    jup = [q.text for q in questions(SETS["d1"].bundles["planet:Jupiter"], allow_drafts=True)]
+    assert jup == [
+        "What does Jupiter in my fifth house mean for me?",
+        "Jupiter is in its own sign. What does that strength look like?",
+        "How do Jupiter and Mercury work together in my chart?",
+        "What does Saturn's gaze add to Jupiter?",
+    ]
+    venus = [q.id for q in questions(SETS["d1"].bundles["planet:Venus"], allow_drafts=True)]
+    assert venus[:2] == ["placement", "exchange"]  # the exchange with Saturn is the most telling fact
+    moon = [q.text for q in questions(NO_TIME["d1"].bundles["planet:Moon"], allow_drafts=True)]
+    assert moon[0] == "What does the Moon in Taurus mean for me?" and not any("house" in q for q in moon)
+    seven = [q.text for q in questions(SETS["d1"].bundles["house:7"], allow_drafts=True)]
+    assert seven[:2] == ["What is my seventh house about for me?", "My seventh house is empty. What does that mean?"]
+    assert questions(SETS["d1"].bundles["planet:Jupiter"]) == []  # draft wording: development only (FR-LIB-03)
+
+
+def answers(*stubs: Stub) -> ChatService:
+    return ChatService(Chain([]), LIB, answers=chain(*stubs), allow_drafts=True)
+
+
+def test_a_suggested_question_is_answered_once_then_from_the_cache() -> None:
+    from pranix.insight.placements import truth_of
+
+    stub = Stub(reply={"answer": "Jupiter sits at home in Sagittarius. What do you love to teach?"})
+    svc = answers(stub)
+    for expected in ("stub (stub-1)", "cache"):
+        events = list(svc.answer(SETS, JUP, "placement", threading.Event(), truth_of(KNOWN)))
+        meta = dict(events)["meta"]
+        assert meta["provider"] == expected and meta["question"] == "What does Jupiter in my fifth house mean for me?"
+        assert text(events) == "Jupiter sits at home in Sagittarius. What do you love to teach?"
+    assert stub.calls == 1
+
+
+def test_a_suggested_question_sees_the_focus_facts_only() -> None:
+    focus_only = build(SETS, JUP, [], LIB, [], "q", whole_chart=False).user
+    assert focus_only.startswith("FOCUS: D1 Jupiter") and "CHART" not in focus_only  # shared by every chart
+
+
+def test_a_suggested_answer_with_any_bad_sentence_is_never_cached() -> None:
+    from pranix.insight.placements import truth_of
+
+    bad = Stub(reply={"answer": "Saturn is placed in the seventh house. Notice what steadies you."})
+    good = Stub(reply={"answer": "Jupiter is warm here."})
+    svc = answers(bad, good)
+    events = list(svc.answer(SETS, JUP, "placement", threading.Event(), truth_of(KNOWN)))
+    assert text(events) == "Jupiter is warm here." and bad.calls == 1 and good.calls == 1
+
+
+def test_no_provider_or_unknown_question() -> None:
+    events = list(answers(Stub(error="down")).answer(SETS, JUP, "placement", threading.Event()))
+    assert dict(events)["meta"]["mode"] == "prepared"
+    events = list(answers(Stub()).answer(SETS, JUP, "exchange", threading.Event()))  # Jupiter has no exchange
+    assert events == [("error", {"code": "UNKNOWN_QUESTION", "message": "That question isn't available here."})]
