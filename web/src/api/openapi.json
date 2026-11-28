@@ -71,6 +71,122 @@
         "title": "BirthInputModel",
         "type": "object"
       },
+      "ChatFocus": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChatTarget"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "ChatFocus",
+        "type": "object"
+      },
+      "ChatRequest": {
+        "additionalProperties": false,
+        "description": "What the browser sends (AI routing design §4.1): nothing it could get wrong.",
+        "properties": {
+          "chart_ref": {
+            "maxLength": 64,
+            "title": "Chart Ref",
+            "type": "string"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChatFocus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/ChatTurn"
+            },
+            "maxItems": 12,
+            "title": "History",
+            "type": "array"
+          },
+          "message": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chart_ref",
+          "message"
+        ],
+        "title": "ChatRequest",
+        "type": "object"
+      },
+      "ChatTarget": {
+        "additionalProperties": false,
+        "properties": {
+          "chart": {
+            "enum": [
+              "d1",
+              "d9"
+            ],
+            "title": "Chart",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "planet",
+              "house"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "ref": {
+            "maxLength": 8,
+            "title": "Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chart",
+          "kind",
+          "ref"
+        ],
+        "title": "ChatTarget",
+        "type": "object"
+      },
+      "ChatTurn": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 1200,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "text"
+        ],
+        "title": "ChatTurn",
+        "type": "object"
+      },
       "Dispositor": {
         "additionalProperties": false,
         "properties": {
@@ -1132,6 +1248,40 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/v1/chat": {
+      "post": {
+        "operationId": "chat_v1_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Chat",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
     "/v1/places": {
       "get": {
         "description": "Offline autocomplete; [] when nothing matches.",

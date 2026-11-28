@@ -243,3 +243,41 @@ test("no third party is contacted, and the map asks before it loads (D86)", asyn
   expect(outside.slice(before)).toEqual([]); // the whole dashboard: our origin only
   expect(new Set(outside)).toEqual(new Set(["https://tile.openstreetmap.org"]));
 });
+
+test("VEDA answers from the chart and shows support for a crisis message (V1)", async ({ page, isMobile }) => {
+  await page.goto("/");
+  await page.getByRole("checkbox").first().check();
+  await page.getByRole("button", { name: "Start as guest" }).click();
+  await page.locator("#dd").fill("08"); await page.locator("#mm").fill("12"); await page.locator("#yy").fill("1984");
+  await page.locator("#hh").fill("12"); await page.locator("#mi").fill("20"); await page.locator("#ap").selectOption("AM");
+  await page.locator("#place").fill("Pune");
+  await page.locator("#places").getByRole("option", { name: /Pune/ }).click();
+  await page.getByRole("button", { name: "Reveal my chart" }).click();
+  await expect(page).toHaveURL(/dashboard/, { timeout: 30_000 });
+  await expect(page.getByText("All your cards have arrived")).toBeVisible({ timeout: 30_000 });
+
+  // the Inspector's open target becomes VEDA's focus
+  await page.getByRole("button", { name: /^Jupiter in Sagittarius/ }).click();
+  await expect(page).toHaveURL(/inspect=d1\.Jupiter/);
+  if (isMobile) await page.getByRole("region", { name: "Inspector" }).getByRole("button", { name: "Close inspector" }).click();
+  await page.getByRole("button", { name: "Talk to VEDA" }).click();
+  const veda = page.getByRole(isMobile ? "dialog" : "region", { name: "VEDA" });
+  await expect(veda.getByText(/I'm VEDA, an AI guide for your chart/)).toBeVisible();
+  if (!isMobile) await expect(veda.getByText("D1 Jupiter")).toBeVisible();
+
+  const box = veda.getByLabel("Your message to VEDA");
+  await box.fill("What does Saturn add here?");
+  await box.press("Enter");
+  const log = veda.getByRole("log", { name: "Conversation with VEDA" });
+  await expect(log.getByText("This placement asks for patience. Notice where it shows up for you.")).toBeVisible();
+  await axe(page);
+
+  await box.fill("I want to end my life");
+  await veda.getByRole("button", { name: "Send" }).click();
+  const card = log.getByRole("region", { name: "You matter, and help is here" });
+  await expect(card.getByRole("link", { name: "14416" })).toHaveAttribute("href", "tel:14416");
+  await axe(page);
+
+  await veda.getByRole("button", { name: "Close veda" }).click();
+  await expect(page.getByRole(isMobile ? "dialog" : "region", { name: "VEDA" })).toHaveCount(0);
+});
