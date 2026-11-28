@@ -97,6 +97,11 @@
             "title": "Chart Ref",
             "type": "string"
           },
+          "debug": {
+            "default": false,
+            "title": "Debug",
+            "type": "boolean"
+          },
           "focus": {
             "anyOf": [
               {

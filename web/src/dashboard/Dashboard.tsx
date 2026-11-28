@@ -38,11 +38,12 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
   const [selected, setSelected] = useState<string | null>(null);
   const [inspectOn, setInspectOn] = useState(false); // PRANIX_FEATURE_INSPECT, read from /version
   const [chatOn, setChatOn] = useState(false);       // PRANIX_FEATURE_CHAT (VEDA, V1)
+  const [chatDebug, setChatDebug] = useState(false); // D88: developer view, never in prod
   const [vedaOpen, setVedaOpen] = useState(false);
   const [inspectRaw, setInspect] = useQueryParam(PARAM);
   useEffect(() => {
     api.version()
-      .then((v) => { setInspectOn(!!v.feature_flags.inspect); setChatOn(!!v.feature_flags.chat); })
+      .then((v) => { setInspectOn(!!v.feature_flags.inspect); setChatOn(!!v.feature_flags.chat); setChatDebug(!!v.feature_flags.chat_debug); })
       .catch(() => { setInspectOn(false); setChatOn(false); });
   }, []);
   const [toast, setToast] = useState("");
@@ -303,7 +304,7 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
           </div>
         </div>
       )}
-      {vedaOpen && <VedaPanel profileId={profile.profile_id} focus={vedaFocus} onClose={() => setVedaOpen(false)} onExpired={refresh} />}
+      {vedaOpen && <VedaPanel profileId={profile.profile_id} focus={vedaFocus} debug={chatDebug} onClose={() => setVedaOpen(false)} onExpired={refresh} />}
       {toast && <Toast text={toast} onDone={() => setToast("")} />}
     </div>
   );

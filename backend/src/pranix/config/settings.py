@@ -104,6 +104,10 @@ class Settings(BaseSettings):
     background_reword: bool = True
     background_reword_max: int = Field(default=200, ge=1, le=5000)
     # Test-only fake provider (F1): replaces every real provider; refused in prod.
+    # D88 (owner, 28 Nov 2026): "How VEDA answered" in the chat panel: the masked question, the facts and
+    # prompt sent, the raw answer and every replaced sentence, sent only to the browser that asked, never
+    # logged or stored. Development and tests only; prod refuses to start with it on.
+    chat_debug: bool = False
     llm_fake: FakeMode = "off"
     llm_fake_delay_ms: int = Field(default=0, ge=0, le=60_000)
     # Behind our own proxy only: rate limits read X-Forwarded-For from the right, skipping
@@ -159,12 +163,19 @@ class Settings(BaseSettings):
     def allow_drafts(self) -> bool:
         return self.library_allow_drafts if self.library_allow_drafts is not None else self.env != "prod"
 
+    @property
+    def chat_debug_on(self) -> bool:
+        """D88's view, belt and braces: never in prod, even if the start-up check were skipped."""
+        return self.chat_debug and self.env != "prod"
+
     def problems(self) -> list[str]:
         """Prod must have the peppers. The database becomes required with accounts (P1.5);
         missing AI keys are allowed: insight cards then use curated library text (FR-LLM-16)."""
         if self.env != "prod":
             return []
         out = []
+        if self.chat_debug:  # D88: the developer view shows prompts and raw answers
+            out.append("chat_debug must be off in prod")
         if self.llm_fake != "off":
             out.append("llm_fake must be off in prod")
         if self.library_allow_drafts:  # FR-LIB-03: production serves owner-approved entries only

@@ -28,8 +28,10 @@ _MARKUP = re.compile(r"^\s*(?:[#>*-]+|\d+[.)])\s+|\*\*|__|`")
 
 
 class Guard:
-    def __init__(self, given: str, truth: Truth | None = None) -> None:
+    def __init__(self, given: str, truth: Truth | None = None, keep: bool = False) -> None:
         self.given, self.truth = given, truth
+        # D88 developer view only: the refused sentences with their rule, kept in memory for this turn
+        self.dropped: list[dict[str, str]] | None = [] if keep else None
         self.buffer = ""
         self.sent = 0
         self.replaced = 0
@@ -75,6 +77,8 @@ class Guard:
         if rule is not None:
             self.replaced += 1
             self.rules.append(rule)
+            if self.dropped is not None:
+                self.dropped.append({"rule": rule, "sentence": text})
             log.info("chat.guard", rule=rule)  # the rule only, never the sentence
             if self._last_safe:
                 return None  # one calm line is enough, however many sentences failed in a row

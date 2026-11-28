@@ -328,6 +328,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "method": {"ayanamsa": "lahiri", "node_type": "mean", "house_system": "whole_sign"},
             "feature_flags": {
                 "chat": settings.feature_chat,
+                "chat_debug": settings.chat_debug_on,  # D88: the developer view in the chat panel
                 "inspect": settings.feature_inspect,
                 "passkeys": settings.feature_passkeys,
             },
