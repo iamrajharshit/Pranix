@@ -42,6 +42,7 @@ class Job:
     # Its own way to ask the model, when the job isn't a card (the Inspector Reading, I6). One worker
     # serves both, so the local model still answers one request at a time.
     run: Callable[[Job], dict[str, Any] | None] | None = field(default=None, repr=False)
+    truth: Any = field(default=None, repr=False)  # placements.Truth: where each planet really is
 
 
 @dataclass

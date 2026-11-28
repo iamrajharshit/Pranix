@@ -69,3 +69,11 @@ class GapLibrary(Library):
 def test_library_gap_gives_an_error_card() -> None:
     c = InsightService(GapLibrary(allow_drafts=False), Chain([])).card("identity", M)
     assert c["state"] == "error" and c["degraded"] is True
+
+
+def test_a_card_that_misplaces_a_planet_keeps_the_curated_text() -> None:
+    seen: list[str] = []
+    bad = {**GOOD, "in_short": "Your Moon in Scorpio feels everything deeply."}  # Taurus; the Sun is in Scorpio
+    svc = InsightService(LIB, chain(Stub(reply=bad)))
+    svc.on_reject = lambda module, rule, where: seen.append(rule)
+    assert svc.card("identity", M)["badge"] == "curated" and seen == ["WRONG_PLACEMENT"]
