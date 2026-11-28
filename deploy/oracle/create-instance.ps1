@@ -29,18 +29,34 @@ param(
     [double]$MaxHours = 72
 )
 $ErrorActionPreference = "Stop"
+# PowerShell 7.3+ otherwise turns ANY stderr line from oci.exe into a terminating error mid-capture
+# (even on exit code 0, e.g. a one-time CLI notice), which truncates/garbles what 2>&1 below collects
+# and makes ConvertFrom-Json fail on a fragment. Native command output must stay plain text here.
+$PSNativeCommandUseErrorActionPreference = $false
 $Shape = "VM.Standard.A1.Flex"
 
 function Say([string]$text) { Write-Host ("[{0}] {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $text) }
 
 function Invoke-Oci([string[]]$OciArgs) {
+    $ErrorActionPreference = "Continue"
     $out = & oci @OciArgs 2>&1
-    return [pscustomobject]@{ Code = $LASTEXITCODE; Text = ($out | Out-String) }
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = "Stop"
+    # Keep only genuine command output: drop PowerShell ErrorRecord lines a stderr write can produce
+    # (they stringify with "oci : " or similar prefixes, not the CLI's own JSON/text).
+    $lines = $out | ForEach-Object {
+        if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { $_.ToString() }
+    }
+    return [pscustomobject]@{ Code = $code; Text = ($lines -join "`n") }
 }
 
 function Json-Of($result) {
     if ($result.Code -ne 0) { throw "OCI CLI failed:`n$($result.Text)" }
-    return ($result.Text | ConvertFrom-Json)
+    try {
+        return ($result.Text | ConvertFrom-Json)
+    } catch {
+        throw "OCI CLI returned text that wasn't JSON (exit code was 0):`n$($result.Text)"
+    }
 }
 
 # ---------- checks before anything is created ----------
