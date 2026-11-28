@@ -23,9 +23,10 @@ from .tasks import ANY_DATA, FACTS_ONLY
 
 
 class ProviderError(Exception):
-    def __init__(self, kind: str, retry_after: float | None = None) -> None:
+    def __init__(self, kind: str, retry_after: float | None = None, status: int | None = None) -> None:
         super().__init__(kind)
         self.kind, self.retry_after = kind, retry_after  # kind: rate_limited|timeout|http|bad_output|busy
+        self.status = status  # the provider's HTTP status, logged so a retired model or bad key is obvious
 
 
 @dataclass(frozen=True)
@@ -61,9 +62,9 @@ def _post(url: str, headers: dict[str, str], payload: dict[str, Any], timeout: f
     except httpx.HTTPError:
         raise ProviderError("http") from None
     if r.status_code == 429:
-        raise ProviderError("rate_limited", _retry_after(r))
+        raise ProviderError("rate_limited", _retry_after(r), 429)
     if r.status_code >= 400:
-        raise ProviderError("http")
+        raise ProviderError("http", status=r.status_code)
     data: dict[str, Any] = r.json()
     return data
 
@@ -73,9 +74,9 @@ def _stream(url: str, headers: dict[str, str], payload: dict[str, Any], timeout:
     try:
         with httpx.stream("POST", url, headers=headers, json=payload, timeout=httpx.Timeout(timeout, connect=1.0)) as r:
             if r.status_code == 429:
-                raise ProviderError("rate_limited", _retry_after(r))
+                raise ProviderError("rate_limited", _retry_after(r), 429)
             if r.status_code >= 400:
-                raise ProviderError("http")
+                raise ProviderError("http", status=r.status_code)
             for line in r.iter_lines():
                 if not line.startswith("data:"):
                     continue
@@ -108,6 +109,7 @@ def _chat_payload(model: str, temperature: float, system: str, user: str) -> dic
 class Gemini:
     api_key: str
     model: str
+    thinking_level: str | None = "low"  # Gemini 3.x: low | medium | high (3.8 Flash has no "minimal")
     name: str = "gemini"
     base: str = "https://generativelanguage.googleapis.com/v1beta"
     accepts: frozenset[str] = FACTS_ONLY  # free tier: prompts may improve Google's products (D32)
@@ -119,7 +121,7 @@ class Gemini:
             {
                 "systemInstruction": {"parts": [{"text": system}]},
                 "contents": [{"role": "user", "parts": [{"text": user}]}],
-                "generationConfig": {"responseMimeType": "application/json", "temperature": 0.6},
+                "generationConfig": self._config(),
             },
             timeout,
         )
@@ -130,11 +132,20 @@ class Gemini:
         u = data.get("usageMetadata", {})
         return str(text), Usage(int(u.get("promptTokenCount", 0)), int(u.get("candidatesTokenCount", 0)))
 
+    def _config(self) -> dict[str, Any]:
+        # No temperature: Gemini 3.x deprecated temperature, top_p and top_k; thinkingLevel is the dial.
+        # Short thinking keeps a card reading inside its timeout (D87).
+        cfg: dict[str, Any] = {"responseMimeType": "application/json"}
+        if self.thinking_level:
+            cfg["thinkingConfig"] = {"thinkingLevel": self.thinking_level}
+        return cfg
+
 
 @dataclass
 class Groq:
     api_key: str
     model: str
+    reasoning_effort: str | None = "low"  # gpt-oss: low | medium | high
     name: str = "groq"
     base: str = "https://api.groq.com/openai/v1"
     accepts: frozenset[str] = ANY_DATA  # D77 chat chain; Groq's data terms are a V1 launch gate (D32)
@@ -148,6 +159,7 @@ class Groq:
                 "temperature": 0.6,
                 "response_format": {"type": "json_object"},
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+                **self._reasoning(),
             },
             timeout,
         )
@@ -161,8 +173,18 @@ class Groq:
     def stream(self, system: str, user: str, timeout: float) -> Iterator[str]:
         headers = {"authorization": f"Bearer {self.api_key}", "content-type": "application/json"}
         yield from _stream(
-            f"{self.base}/chat/completions", headers, _chat_payload(self.model, 0.6, system, user), timeout
+            f"{self.base}/chat/completions",
+            headers,
+            {**_chat_payload(self.model, 0.6, system, user), **self._reasoning()},
+            timeout,
         )
+
+    def _reasoning(self) -> dict[str, Any]:
+        """gpt-oss models reason before answering (D87). Keep it short, and leave the reasoning text out:
+        we never show it, and it would cost tokens from the free plan's per-minute budget."""
+        if not self.model.startswith("openai/gpt-oss") or not self.reasoning_effort:
+            return {}
+        return {"reasoning_effort": self.reasoning_effort, "include_reasoning": False}
 
 
 @dataclass

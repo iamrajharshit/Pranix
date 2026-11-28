@@ -28,8 +28,9 @@ class TokenBucket:
         self._buckets: dict[str, _Bucket] = {}
         self._lock = threading.Lock()
 
-    def take(self, key: str) -> int | None:
-        """Consume one token. Returns None if allowed, else seconds to wait (for Retry-After)."""
+    def take(self, key: str, n: float = 1.0) -> int | None:
+        """Consume n tokens (one by default). Returns None if allowed, else seconds to wait (for Retry-After).
+        A request bigger than the whole bucket can never pass."""
         now = self.clock()
         with self._lock:
             b = self._buckets.get(key)
@@ -39,10 +40,10 @@ class TokenBucket:
                 b = self._buckets[key] = _Bucket(self.capacity, now)
             b.tokens = min(self.capacity, b.tokens + (now - b.at) * self.rate)
             b.at = now
-            if b.tokens >= 1:
-                b.tokens -= 1
+            if b.tokens >= n:
+                b.tokens -= n
                 return None
-            return max(1, math.ceil((1 - b.tokens) / self.rate))
+            return max(1, math.ceil((min(n, self.capacity) - b.tokens) / self.rate))
 
     def _prune(self, now: float) -> None:
         full = [k for k, b in self._buckets.items() if b.tokens + (now - b.at) * self.rate >= self.capacity]

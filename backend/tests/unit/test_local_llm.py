@@ -127,10 +127,10 @@ def names(s: Settings) -> list[str]:
 def test_chains_switch_by_config_only() -> None:
     base = {"env": "test", "gemini_api_key": "g", "groq_api_key": "q", "gemini_models": ["flash"]}
     local = {"local_llm_url": "http://localhost:11434/v1"}
-    assert names(Settings(**base)) == ["gemini", "groq"]  # no local model configured
-    assert names(Settings(**base, **local)) == ["gemini", "groq", "gemma"]  # local is the last AI link
+    assert names(Settings(**base)) == ["gemini", "groq", "groq"]  # no local model; two Groq models (D87)
+    assert names(Settings(**base, **local)) == ["gemini", "groq", "groq", "gemma"]  # local is the last AI link
     assert names(Settings(**base, **local, llm_chains="dev")) == ["gemma"]  # offline
-    assert names(Settings(**base, **local, llm_chains="cloud")) == ["gemini", "groq"]
+    assert names(Settings(**base, **local, llm_chains="cloud")) == ["gemini", "groq", "groq"]
     assert names(Settings(env="test", llm_chains="dev")) == []  # dev without a model: curated text
     # moving from the PC to the Oracle VM: only the URL and key change
     pc = insights_chain(Settings(env="test", llm_chains="dev", **local)).links[0]

@@ -55,6 +55,8 @@ class Link:
     breaker: Breaker = field(default_factory=Breaker)
     timeout: float | None = None  # per-provider override: a CPU-only local model needs longer
     shares: dict[str, TokenBucket] = field(default_factory=dict)  # per-chain budget ("chat", "reading")
+    # per-chain budget in model tokens a minute (D87): Groq's free plan caps tokens, not just requests
+    tokens: dict[str, TokenBucket] = field(default_factory=dict)
 
 
 @dataclass
@@ -86,8 +88,9 @@ class Chain:
     def configured(self) -> bool:
         return bool(self.links)
 
-    def _ready(self, link: Link, task: Task | None, module: str) -> bool:
-        """The guard, then the breaker, then the budget share, then the provider's own bucket."""
+    def _ready(self, link: Link, task: Task | None, module: str, cost: float = 0.0) -> bool:
+        """The guard, then the breaker, then the budget share, the token budget, then the provider's bucket.
+        `cost` is the call's estimated tokens: its prompt plus the most it may write."""
         accepts = getattr(link.provider, "accepts", FACTS_ONLY)  # undeclared = facts only (the safe side)
         if task is not None and task.data_class not in accepts:
             log.warning("llm.refused", provider=link.provider.name, task=task.id, data_class=task.data_class)
@@ -97,6 +100,9 @@ class Chain:
                 return False
             share = link.shares.get(task.chain) if task is not None else None
             if share is not None and share.take("chain") is not None:
+                return False
+            budget = link.tokens.get(task.chain) if task is not None else None
+            if budget is not None and budget.take("chain", cost) is not None:
                 return False
             return link.bucket.take("chain") is None
 
@@ -110,6 +116,7 @@ class Chain:
             model=link.provider.model,
             module=module,
             outcome=e.kind,
+            status=e.status,
             fallback_depth=depth,
             latency_ms=round((time.perf_counter() - started) * 1000, 1),
         )
@@ -119,7 +126,7 @@ class Chain:
         the answer belongs to that provider, and a later error reaches the caller (it shows Retry)."""
         for depth, link in enumerate(self.links):
             start = getattr(link.provider, "stream", None)
-            if start is None or not self._ready(link, task, module):
+            if start is None or not self._ready(link, task, module, _cost(system, user, task)):
                 continue
             started = time.perf_counter()
             it: Iterator[str] = start(system, user, link.timeout or task.timeout_s)
@@ -156,8 +163,9 @@ class Chain:
         task: Task | None = None,
     ) -> Result | None:
         timeout = timeout if timeout is not None else (task.timeout_s if task is not None else 8.0)
+        cost = _cost(system, user, task)
         for depth, link in enumerate(self.links):
-            if not self._ready(link, task, module):
+            if not self._ready(link, task, module, cost):
                 continue
             started = time.perf_counter()
             try:
@@ -183,6 +191,11 @@ class Chain:
             )
             return Result(text, link.provider.name, link.provider.model, usage, ms, depth)
         return None
+
+
+def _cost(system: str, user: str, task: Task | None) -> float:
+    """Tokens a call may use: about four characters a token for the prompt, plus the most it may write."""
+    return (len(system) + len(user)) / 4 + (task.max_output_tokens if task is not None else 0)
 
 
 def _prepend(first: str, rest: Iterator[str]) -> Iterator[str]:
