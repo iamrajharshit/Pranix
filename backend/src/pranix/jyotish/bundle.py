@@ -122,6 +122,13 @@ class Unavailable(_Model):
     reason: Literal["BIRTH_TIME_REQUIRED", "CHANGES_DURING_DAY"]
 
 
+class SuggestedQuestion(_Model):
+    """V2: one Ask VEDA chip. The id is stable, so its answer is cached by meaning (T4)."""
+
+    id: str
+    text: str
+
+
 class InspectionBundle(_Model):
     # D86 A7: kept inside the server, never sent (one schema_version on the set instead)
     schema_version: Literal["1"] = Field(default=SCHEMA_VERSION, exclude=True)
@@ -148,6 +155,7 @@ class InspectionBundle(_Model):
     either_side: EitherSide | None
     about: HouseAbout | None = None  # I5: house targets; added by insight.inspect_text
     lines: list[Line] = []  # I5: approved library lines for this target; added by insight.inspect_text
+    questions: list[SuggestedQuestion] = []  # V2 (T3): Ask VEDA chips, by fixed rules; added by insight.inspect_text
     may_change: list[MayChange] = Field(default=[], exclude=True)  # D83; the screen reads minute_note (D86 A7)
     minute_note: str | None = None  # approved wording for may_change; added by insight.inspect_text
     top_signals: list[str] = Field(default=[], exclude=True)  # reserved for the I1+ resolver (D81 §5)

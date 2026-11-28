@@ -121,15 +121,27 @@
             "type": "array"
           },
           "message": {
+            "default": "",
             "maxLength": 500,
-            "minLength": 1,
             "title": "Message",
             "type": "string"
+          },
+          "question_id": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "pattern": "^[a-z_]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question Id"
           }
         },
         "required": [
-          "chart_ref",
-          "message"
+          "chart_ref"
         ],
         "title": "ChatRequest",
         "type": "object"
@@ -692,6 +704,14 @@
               }
             ]
           },
+          "questions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SuggestedQuestion"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
           "same_house_other_chart": {
             "anyOf": [
               {
@@ -1146,6 +1166,26 @@
           "hash"
         ],
         "title": "RulesetRef",
+        "type": "object"
+      },
+      "SuggestedQuestion": {
+        "additionalProperties": false,
+        "description": "V2: one Ask VEDA chip. The id is stable, so its answer is cached by meaning (T4).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "title": "SuggestedQuestion",
         "type": "object"
       },
       "Target": {

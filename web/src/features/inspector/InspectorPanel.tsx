@@ -8,9 +8,10 @@ import { HOUSE_WORDS, needsTime, summaryLines, titleOf, toSnapshot } from "./mod
 import { ReadingView } from "./ReadingView";
 import { stepTarget, type InspectTarget } from "./urlState";
 
-type View = "snapshot" | "reading";
+type View = "snapshot" | "reading" | "veda";
+export type AskVeda = (q: { id: string; text: string } | null) => void;
 
-export function InspectorPanel({ profileId, target, needsTimeOnly = false, note, load, size, onSize, onGo, onClose, onAddTime, onRetry, forceLayout }: {
+export function InspectorPanel({ profileId, target, needsTimeOnly = false, note, load, size, onSize, onGo, onClose, onAddTime, onRetry, forceLayout, onAskVeda }: {
   profileId: string;
   target: InspectTarget;
   needsTimeOnly?: boolean;           // a house link on an unknown-time profile (D81 §5): no data, just the reason
@@ -23,6 +24,7 @@ export function InspectorPanel({ profileId, target, needsTimeOnly = false, note,
   onAddTime(): void;
   onRetry(): void;
   forceLayout?: "side" | "bottom";
+  onAskVeda?: AskVeda;               // V2: set when VEDA is on and ready; otherwise the tab is hidden (VEDA-01)
 }) {
   const bundle = load.state === "ready" ? load.data.bundles[`${target.kind}:${target.ref}`] : undefined;
   const [view, setView] = useState<View>("snapshot");      // kept while stepping through targets
@@ -57,7 +59,13 @@ export function InspectorPanel({ profileId, target, needsTimeOnly = false, note,
         ) : !bundle ? <p style={{ margin: 0, color: "var(--text2)" }}>This view is not available yet.</p> : (
           <>
             <Tabs<View> label="Inspector views" idBase="insp" value={view} onChange={setView}
-              tabs={[{ id: "snapshot", label: "Snapshot" }, { id: "reading", label: "Reading" }]} />
+              tabs={[{ id: "snapshot", label: "Snapshot" }, { id: "reading", label: "Reading" },
+                ...(onAskVeda ? [{ id: "veda" as const, label: "Ask VEDA" }] : [])]} />
+            {onAskVeda && (
+              <TabPanel idBase="insp" id="veda" value={view}>
+                <AskVedaView questions={bundle.questions ?? []} onAsk={onAskVeda} />
+              </TabPanel>
+            )}
             <TabPanel idBase="insp" id="reading" value={view}>
               <ReadingView target={target} load={reading} onRetry={() => setAgain((n) => n + 1)} />
             </TabPanel>
@@ -113,3 +121,23 @@ export function InspectorPanel({ profileId, target, needsTimeOnly = false, note,
     </Sheet>
   );
 }
+
+/** V2: suggested questions for this target (chosen by fixed rules on the server), or a free question. */
+function AskVedaView({ questions, onAsk }: { questions: { id: string; text: string }[]; onAsk: AskVeda }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "var(--text2)" }}>
+        VEDA is an AI guide that talks this placement through with you, using only your chart's facts.
+      </p>
+      {questions.length > 0 && (
+        <ul aria-label="Suggested questions" style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+          {questions.map((q) => (
+            <li key={q.id}><button type="button" className="vq" onClick={() => onAsk(q)}>{q.text}</button></li>
+          ))}
+        </ul>
+      )}
+      <button type="button" className="btn btn-ghost btn-sm" style={{ alignSelf: "flex-start" }} onClick={() => onAsk(null)}>Ask your own question</button>
+    </div>
+  );
+}
+

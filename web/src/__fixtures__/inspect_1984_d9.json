@@ -76,6 +76,7 @@
       "minute_note": null,
       "other_chart": null,
       "placement": null,
+      "questions": [],
       "same_house_other_chart": {
         "house": 1,
         "occupants": [],
@@ -169,6 +170,7 @@
       "minute_note": null,
       "other_chart": null,
       "placement": null,
+      "questions": [],
       "same_house_other_chart": {
         "house": 10,
         "occupants": [
@@ -268,6 +270,7 @@
       "minute_note": null,
       "other_chart": null,
       "placement": null,
+      "questions": [],
       "same_house_other_chart": {
         "house": 11,
         "occupants": [],
@@ -362,6 +365,7 @@
       "minute_note": null,
       "other_chart": null,
       "placement": null,
+      "questions": [],
       "same_house_other_chart": {
         "house": 12,
         "occupants": [],
@@ -458,6 +462,7 @@
       "minute_note": null,
       "other_chart": null,
       "placement": null,
+      "questions": [],
       "same_house_other_chart": {
         "house": 2,
         "occupants": [],
@@ -553,6 +558,7 @@
       "minute_note": null,
       "other_chart": null,
       "placement": null,
+      "questions": [],
       "same_house_other_chart": {
         "house": 3,
         "occupants": [
@@ -648,6 +654,7 @@
       "minute_note": null,
       "other_chart": null,
       "placement": null,
+      "questions": [],
       "same_house_other_chart": {
         "house": 4,
         "occupants": [
@@ -744,6 +751,7 @@
       "minute_note": null,
       "other_chart": null,
       "placement": null,
+      "questions": [],
       "same_house_other_chart": {
         "house": 5,
         "occupants": [
@@ -842,6 +850,7 @@
       "minute_note": null,
       "other_chart": null,
       "placement": null,
+      "questions": [],
       "same_house_other_chart": {
         "house": 6,
         "occupants": [
@@ -940,6 +949,7 @@
       "minute_note": null,
       "other_chart": null,
       "placement": null,
+      "questions": [],
       "same_house_other_chart": {
         "house": 7,
         "occupants": [],
@@ -1032,6 +1042,7 @@
       "minute_note": null,
       "other_chart": null,
       "placement": null,
+      "questions": [],
       "same_house_other_chart": {
         "house": 8,
         "occupants": [],
@@ -1127,6 +1138,7 @@
       "minute_note": null,
       "other_chart": null,
       "placement": null,
+      "questions": [],
       "same_house_other_chart": {
         "house": 9,
         "occupants": [],
@@ -1257,6 +1269,7 @@
         "sign_options": null,
         "vargottama": false
       },
+      "questions": [],
       "same_house_other_chart": null,
       "sits_with": [],
       "summary": "Jupiter in your first house, in Libra, an enemy's sign.",
@@ -1380,6 +1393,7 @@
         "sign_options": null,
         "vargottama": false
       },
+      "questions": [],
       "same_house_other_chart": null,
       "sits_with": [
         "Mars"
@@ -1520,6 +1534,7 @@
         "sign_options": null,
         "vargottama": false
       },
+      "questions": [],
       "same_house_other_chart": null,
       "sits_with": [
         "Ketu"
@@ -1657,6 +1672,7 @@
         "sign_options": null,
         "vargottama": false
       },
+      "questions": [],
       "same_house_other_chart": null,
       "sits_with": [
         "Moon"
@@ -1786,6 +1802,7 @@
         "sign_options": null,
         "vargottama": true
       },
+      "questions": [],
       "same_house_other_chart": null,
       "sits_with": [
         "Mercury"
@@ -1913,6 +1930,7 @@
         "sign_options": null,
         "vargottama": false
       },
+      "questions": [],
       "same_house_other_chart": null,
       "sits_with": [
         "Sun"
@@ -2057,6 +2075,7 @@
         "sign_options": null,
         "vargottama": false
       },
+      "questions": [],
       "same_house_other_chart": null,
       "sits_with": [],
       "summary": "Saturn in your ninth house, in Gemini, a friend's sign.",
@@ -2175,6 +2194,7 @@
         "sign_options": null,
         "vargottama": false
       },
+      "questions": [],
       "same_house_other_chart": null,
       "sits_with": [
         "Rahu"
@@ -2312,6 +2332,7 @@
         "sign_options": null,
         "vargottama": false
       },
+      "questions": [],
       "same_house_other_chart": null,
       "sits_with": [],
       "summary": "Venus in your fifth house, in Aquarius, a friend's sign.",

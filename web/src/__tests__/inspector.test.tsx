@@ -326,3 +326,35 @@ describe("the Reading tab (I6)", () => {
     expect(screen.queryByRole("heading", { name: AI.headline })).toBeNull();
   });
 });
+
+describe("the Ask VEDA tab (V2)", () => {
+  const QS = [{ id: "placement", text: "What does Jupiter in my fifth house mean for me?" }];
+  const WITH_QS = { ...D1, bundles: { ...D1.bundles, "planet:Jupiter": { ...D1.bundles["planet:Jupiter"], questions: QS } } } as InspectionSet;
+  beforeEach(() => {
+    vi.spyOn(window, "fetch").mockImplementation(async (url) => {
+      const u = String(url);
+      if (u.includes("/dasha")) return new Response("[]", { status: 200 });
+      return new Response(JSON.stringify(WITH_QS), { status: 200, headers: { etag: '"q"', "content-type": "application/json" } });
+    });
+  });
+  function Harness({ onAskVeda }: { onAskVeda?: (q: { id: string; text: string } | null) => void }) {
+    const [tab, setTab] = useState<ChartTab>("d1");
+    return <ChartsSection m={sample as unknown as Master} profileId="p1" tab={tab} setTab={setTab} selected={null} setSelected={() => {}} onExpired={() => {}} onAddTime={() => {}} inspect onAskVeda={onAskVeda} />;
+  }
+
+  it("appears only when VEDA is ready, and passes the chosen question on", async () => {
+    window.history.replaceState(null, "", "/dashboard?inspect=d1.Jupiter");
+    const { unmount } = render(<Harness />);
+    await screen.findByText("Jupiter in your fifth house, in Sagittarius, its own sign.");
+    expect(screen.queryByRole("tab", { name: "Ask VEDA" })).toBeNull();
+    unmount();
+    const onAskVeda = vi.fn();
+    render(<Harness onAskVeda={onAskVeda} />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Ask VEDA" }));
+    fireEvent.click(within(screen.getByRole("list", { name: "Suggested questions" })).getByRole("button", { name: QS[0].text }));
+    expect(onAskVeda).toHaveBeenCalledWith(QS[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Ask your own question" }));
+    expect(onAskVeda).toHaveBeenLastCalledWith(null);
+  });
+});
+

@@ -322,6 +322,11 @@ class Fake:
             raise ProviderError("http")
         if self.mode == "invalid_json":
             return "{not json", Usage(10, 3)
+        if user.lstrip().startswith(("FOCUS:", "CHART")) and "QUESTION:" in user:  # V2 suggested question (T4)
+            answer = {"numerals": "It lasts 3 years.", "fear": "A cursed placement brings disaster."}.get(
+                self.mode, "This placement asks for patience. Notice where it shows up for you."
+            )
+            return json.dumps({"answer": answer}), Usage(len(user) // 4, 30)
         try:
             draft = dict(json.loads(user).get("draft") or {})
         except (ValueError, AttributeError):

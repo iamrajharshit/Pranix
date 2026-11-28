@@ -286,3 +286,33 @@ test("VEDA answers from the chart and shows support for a crisis message (V1)", 
   await veda.getByRole("button", { name: "Close veda" }).click();
   await expect(page.getByRole(isMobile ? "dialog" : "region", { name: "VEDA" })).toHaveCount(0);
 });
+
+test("Ask VEDA from the Inspector: a suggested question is answered, and the focus follows (V2)", async ({ page, isMobile }) => {
+  await page.goto("/");
+  await page.getByRole("checkbox").first().check();
+  await page.getByRole("button", { name: "Start as guest" }).click();
+  await page.locator("#dd").fill("08"); await page.locator("#mm").fill("12"); await page.locator("#yy").fill("1984");
+  await page.locator("#hh").fill("12"); await page.locator("#mi").fill("20"); await page.locator("#ap").selectOption("AM");
+  await page.locator("#place").fill("Pune");
+  await page.locator("#places").getByRole("option", { name: /Pune/ }).click();
+  await page.getByRole("button", { name: "Reveal my chart" }).click();
+  await expect(page.getByText("All your cards have arrived")).toBeVisible({ timeout: 30_000 });
+
+  await page.getByRole("button", { name: /^Jupiter in Sagittarius/ }).click();
+  const panel = page.getByRole("region", { name: "Inspector" });
+  await panel.getByRole("tab", { name: "Ask VEDA" }).click();
+  await panel.getByRole("button", { name: "What does Jupiter in my fifth house mean for me?" }).click();
+
+  const veda = page.getByRole(isMobile ? "dialog" : "region", { name: "VEDA" });
+  const log = veda.getByRole("log", { name: "Conversation with VEDA" });
+  await expect(log.getByText("What does Jupiter in my fifth house mean for me?")).toBeVisible();
+  await expect(log.getByText("This placement asks for patience. Notice where it shows up for you.")).toBeVisible();
+  await expect(veda.getByText("D1 Jupiter", { exact: true })).toBeVisible();
+  await axe(page);
+
+  if (!isMobile) {  // on wide screens the chart stays usable beside VEDA: a click moves the focus
+    await page.getByRole("button", { name: /^Saturn in Libra/ }).click();
+    await expect(veda.getByText("D1 Saturn", { exact: true })).toBeVisible();
+    await expect(log.getByText("Now looking at your D1 Saturn.")).toBeVisible();
+  }
+});

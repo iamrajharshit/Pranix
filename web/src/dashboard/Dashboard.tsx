@@ -11,7 +11,7 @@ import { store, type Draft } from "../lib/storage";
 import { toRequest } from "../lib/validate";
 import { Resting } from "../screens/Oracle";
 import { formatTarget, PARAM, parseTarget } from "../features/inspector/urlState";
-import { VedaPanel } from "../features/veda/VedaPanel";
+import { VedaPanel, type Ask } from "../features/veda/VedaPanel";
 import { useQueryParam } from "../ui/useUrlState";
 import CardVisual from "./CardVisual";
 import ChartsSection, { type ChartTab } from "./ChartsSection";
@@ -40,6 +40,7 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
   const [chatOn, setChatOn] = useState(false);       // PRANIX_FEATURE_CHAT (VEDA, V1)
   const [chatDebug, setChatDebug] = useState(false); // D88: developer view, never in prod
   const [vedaOpen, setVedaOpen] = useState(false);
+  const [vedaAsk, setVedaAsk] = useState<Ask | null>(null);      // V2: from the Inspector's Ask VEDA tab
   const [inspectRaw, setInspect] = useQueryParam(PARAM);
   useEffect(() => {
     api.version()
@@ -228,7 +229,8 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
         </section>
 
         <ChartsSection m={m} profileId={profile.profile_id} tab={tab} setTab={setTab} selected={selected} setSelected={setSelected} inspect={inspectOn}
-          onExpired={refresh} onAddTime={() => { if (draft) store.setDraft({ ...draft, timeUnknown: false }); navigate("/details"); }} />
+          onExpired={refresh} onAddTime={() => { if (draft) store.setDraft({ ...draft, timeUnknown: false }); navigate("/details"); }}
+          onAskVeda={chatOn && allIn ? (q) => { setVedaOpen(true); setVedaAsk(q ? { ...q, n: Date.now() } : { id: null, n: Date.now() }); } : undefined} />
 
         {GROUPS.map((g) => (
           <section key={g.id} id={g.id} aria-labelledby={`${g.id}-h`} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
@@ -304,7 +306,7 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
           </div>
         </div>
       )}
-      {vedaOpen && <VedaPanel profileId={profile.profile_id} focus={vedaFocus} debug={chatDebug} onClose={() => setVedaOpen(false)} onExpired={refresh} />}
+      {vedaOpen && <VedaPanel profileId={profile.profile_id} focus={vedaFocus} debug={chatDebug} ask={vedaAsk} onClose={() => { setVedaOpen(false); setVedaAsk(null); }} onExpired={refresh} />}
       {toast && <Toast text={toast} onDone={() => setToast("")} />}
     </div>
   );

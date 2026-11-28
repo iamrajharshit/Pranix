@@ -20,7 +20,7 @@ from typing import Any, Literal
 import structlog
 from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from ..chat.context import Turn
 from ..chat.mask import mask
@@ -63,16 +63,23 @@ class ChatRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     chart_ref: str = Field(max_length=64)
     focus: ChatFocus | None = None
-    message: str = Field(min_length=1, max_length=500)  # FR-CHAT-05
+    message: str = Field(default="", max_length=500)  # FR-CHAT-05; may be empty with a question_id
+    question_id: str | None = Field(default=None, max_length=32, pattern=r"^[a-z_]+$")  # V2 suggested question
     history: list[ChatTurn] = Field(default_factory=list, max_length=12)  # six turns (FR-LLM-13)
     debug: bool = False  # D88: honoured only when PRANIX_CHAT_DEBUG is on outside prod; ignored otherwise
 
     @field_validator("message")
     @classmethod
-    def _not_blank(cls, v: str) -> str:
-        if not v.strip():
-            raise ValueError("The message is empty.")
+    def _strip(cls, v: str) -> str:
         return v.strip()
+
+    @model_validator(mode="after")
+    def _something_to_answer(self) -> ChatRequest:
+        if not self.message and self.question_id is None:
+            raise ValueError("The message is empty.")
+        if self.question_id is not None and (self.focus is None or self.focus.target is None):
+            raise ValueError("A suggested question needs a focus.")
+        return self
 
     @field_validator("history")
     @classmethod
@@ -150,7 +157,12 @@ async def chat(request: Request, body: ChatRequest) -> StreamingResponse:
     history = [Turn(t.role, mask(t.text)) for t in body.history]
     stop = threading.Event()
     debug = body.debug and settings.chat_debug_on  # D88
-    turn = request.app.state.chat.turn(sets, focus, body.message, history, stop, truth_of(item.master), debug)
+    truth = truth_of(item.master)
+    if body.question_id is not None and focus is not None:
+        # V2: the server writes the question from the chart; the browser's text is never sent anywhere
+        turn = request.app.state.chat.answer(sets, focus, body.question_id, stop, truth, debug)
+    else:
+        turn = request.app.state.chat.turn(sets, focus, body.message, history, stop, truth, debug)
     return StreamingResponse(
         _relay(turn, stop, request.app.state.chat_pool),
         media_type="text/event-stream",
