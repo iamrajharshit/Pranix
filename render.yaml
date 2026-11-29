@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Pranix on Render's free plan while Oracle has no free Arm capacity (D89). Same image as Oracle (D66).
+# Render dashboard: New -> Blueprint -> pick this repo. Steps and checks: deploy/render/README.md
+#
+# Free plan facts: 512 MB, 0.1 CPU, sleeps after 15 minutes idle and takes about a minute to wake.
+# No keep-awake pinger (D43). No disk: the AI cache starts empty after every restart, which is fine.
+services:
+  - type: web
+    name: pranix                     # becomes https://<name>.onrender.com if the name is free
+    runtime: docker
+    plan: free
+    region: singapore                # closest Render region to India
+    dockerfilePath: ./infra/Dockerfile
+    dockerContext: .
+    # Same as the image's CMD plus --no-server-header (Caddy hides it on Oracle; Render has no Caddy).
+    dockerCommand: uvicorn pranix.gateway.app:app --host 0.0.0.0 --port 8000 --workers 1 --no-access-log --no-server-header
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass    # rebuild after a merge to main only once CI is green (500 free build min/month)
+    branch: main
+    envVars:
+      - key: PORT                    # tells Render the app listens on 8000, as on Oracle
+        value: "8000"
+      - key: PRANIX_ENV
+        value: prod
+      # Render's edge terminates HTTPS. Trust its X-Forwarded-Proto so the app sees https and sends HSTS.
+      # Safe here: the container is reachable only through Render's proxy.
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+      # Rate limits read the client IP from X-Forwarded-For (one proxy: Render's edge). README step 7.
+      - key: PRANIX_TRUST_PROXY
+        value: "true"
+      - key: PRANIX_PROXY_HOPS
+        value: "1"
+      # Generated once by Render (256 random bits each), never in git.
+      - key: PRANIX_LOG_PEPPER
+        generateValue: true
+      - key: PRANIX_CHART_KEY_PEPPER
+        generateValue: true
+      # Free AI keys: typed into the dashboard, never in git. Leave empty and cards use library text.
+      - key: PRANIX_GEMINI_API_KEY
+        sync: false
+      - key: PRANIX_GROQ_API_KEY
+        sync: false
+      # Gemma on the owner's PC behind Tailscale Funnel (D89), the last AI before library text.
+      # Leave the URL empty if the PC isn't serving; the chain then skips Gemma.
+      - key: PRANIX_LOCAL_LLM_URL
+        sync: false                  # https://<pc-name>.<tailnet>.ts.net/v1
+      - key: PRANIX_LOCAL_LLM_API_KEY
+        sync: false                  # the same key start-gemma.ps1 prints; required in prod with the URL
+      - key: PRANIX_LOCAL_LLM_MODEL
+        value: gemma
+      - key: PRANIX_LOCAL_LLM_TIMEOUT_S
+        value: "90"
+      # Features stay off until their gates pass (deploy/oracle/README.md 5b). Add in the dashboard:
+      #   PRANIX_FEATURE_INSPECT=true   when the owner says so
+      #   PRANIX_FEATURE_CHAT=true      only after track H
+      # Never set PRANIX_CHAT_DEBUG or PRANIX_LLM_CHAINS here.

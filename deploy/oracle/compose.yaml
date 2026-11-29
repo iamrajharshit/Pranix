@@ -67,7 +67,7 @@ services:
     image: ${LLM_IMAGE:-ghcr.io/ggml-org/llama.cpp:server}
     command:
       - -hf
-      - ${LLM_MODEL:-ggml-org/gemma-4-E4B-it-GGUF:Q4_K_M}
+      - ${LLM_MODEL:-ggml-org/gemma-4-E2B-it-GGUF:Q4_K_M}   # D90: E2B only
       - --host
       - 0.0.0.0
       - --port

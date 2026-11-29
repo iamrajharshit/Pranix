@@ -162,11 +162,11 @@ It prints `200`; the key reaches the container through `.env`.
 
 **Wire it in (O3).** Add `PRANIX_LOCAL_LLM_URL=http://llm:8080/v1` to `.env` and run
 `docker compose up -d`. Gemma then becomes the last AI for cards and VEDA, and the background
-re-worder (D77). Check it with `docker compose exec pranix pranix-ctl llm check`. Before relying on it,
-measure E4B against the smaller E2B on this CPU (`LLM_MODEL=ggml-org/gemma-4-E2B-it-GGUF:Q4_K_M`) and
-keep whichever answers a card well inside `PRANIX_LOCAL_LLM_TIMEOUT_S`.
+re-worder (D77). Check it with `docker compose exec pranix pranix-ctl llm check`, and time one card:
+it should finish well inside `PRANIX_LOCAL_LLM_TIMEOUT_S`. The model is Gemma 4 E2B (D90); E4B needs
+more memory than this server can spare.
 
-Expected memory: OS ~1 GB, Pranix ≤2 GB, Caddy <0.25 GB, model ~6 GB, so about 8–9 GB of 12. Check
+Expected memory: OS ~1 GB, Pranix ≤2 GB, Caddy <0.25 GB, model ~4 GB, so about 7 GB of 12. Check
 with `docker stats --no-stream`. The model is capped at 1.5 cores with low CPU priority, so charts stay quick.
 
 ## 7. Keeping it running
