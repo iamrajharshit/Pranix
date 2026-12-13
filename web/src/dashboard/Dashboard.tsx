@@ -12,6 +12,7 @@ import { toRequest } from "../lib/validate";
 import { Resting } from "../screens/Oracle";
 import { formatTarget, PARAM, parseTarget } from "../features/inspector/urlState";
 import { VedaPanel, type Ask } from "../features/veda/VedaPanel";
+import { SourceBadge } from "../ui";
 import { useQueryParam } from "../ui/useUrlState";
 import CardVisual from "./CardVisual";
 import ChartsSection, { type ChartTab } from "./ChartsSection";
@@ -20,6 +21,10 @@ import Reading from "./Reading";
 
 const RETRY_COOLDOWN_MS = 10_000;
 const RETRY_MAX = 3;
+// Asking the AI again for a curated card (D92). Each ask spends free quota (OpenRouter counts failed
+// calls too), so a few asks per card per visit, with a pause between them.
+const ASK_COOLDOWN_MS = 20_000;
+const ASK_MAX = 3;
 type Status = "streaming" | "ready" | "error" | "unavailable";
 
 function readingFromHash(): string | null {
@@ -31,7 +36,6 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
   const [cards, setCards] = useState<Record<string, InsightCard>>({});
   const [status, setStatus] = useState<Record<string, Status>>({});
   const [plan, setPlan] = useState<string[]>([]);
-  const [degraded, setDegraded] = useState(false);
   const [open, setOpen] = useState<string | null>(readingFromHash());
   const [flipping, setFlipping] = useState<string | null>(null);
   const [tab, setTab] = useState<ChartTab>("d1");
@@ -39,19 +43,23 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
   const [inspectOn, setInspectOn] = useState(false); // PRANIX_FEATURE_INSPECT, read from /version
   const [chatOn, setChatOn] = useState(false);       // PRANIX_FEATURE_CHAT (VEDA, V1)
   const [chatDebug, setChatDebug] = useState(false); // D88: developer view, never in prod
+  const [aiOn, setAiOn] = useState(false);           // any AI provider configured: curated readings may be asked again (D92)
+  const [asking, setAsking] = useState<Record<string, boolean>>({});
   const [vedaOpen, setVedaOpen] = useState(false);
   const [vedaAsk, setVedaAsk] = useState<Ask | null>(null);      // V2: from the Inspector's Ask VEDA tab
   const [inspectRaw, setInspect] = useQueryParam(PARAM);
   useEffect(() => {
     api.version()
-      .then((v) => { setInspectOn(!!v.feature_flags.inspect); setChatOn(!!v.feature_flags.chat); setChatDebug(!!v.feature_flags.chat_debug); })
-      .catch(() => { setInspectOn(false); setChatOn(false); });
+      .then((v) => { setInspectOn(!!v.feature_flags.inspect); setChatOn(!!v.feature_flags.chat); setChatDebug(!!v.feature_flags.chat_debug); setAiOn(v.ai_providers.length > 0); })
+      .catch(() => { setInspectOn(false); setChatOn(false); setAiOn(false); });
   }, []);
   const [toast, setToast] = useState("");
   const [expired, setExpired] = useState(false);
   const [confirmStart, setConfirmStart] = useState(false);
   const [failed, setFailed] = useState(false);
   const retries = useRef<Record<string, { n: number; at: number }>>({});
+  const asks = useRef<Record<string, { n: number; at: number }>>({});
+  const askingRef = useRef<Record<string, boolean>>({}); // read inside the stream callback
   // Every stream for the current chart, retries included: all closed together (bug bounty, 26 Nov).
   const streams = useRef<StreamGroup | null>(null);
   const name = draft?.name.trim() ?? "";
@@ -82,11 +90,17 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
     streams.current.start({
       plan: (mods) => { setPlan(mods); setStatus((s) => ({ ...Object.fromEntries(mods.map((m) => [m, "streaming" as Status])), ...s })); },
       card: (c) => {
+        if (askingRef.current[c.module_id]) {
+          askingRef.current[c.module_id] = false;
+          setAsking((a) => ({ ...a, [c.module_id]: false }));
+          if (c.badge !== "ai") setToast("The free AI models are busy right now, so this card still shows our reviewed text. Try again in a minute.");
+        }
         setCards((x) => ({ ...x, [c.module_id]: c }));
         setStatus((s) => ({ ...s, [c.module_id]: c.state === "error" ? "error" : c.state === "unavailable" ? "unavailable" : "ready" }));
       },
-      done: (d) => setDegraded((x) => x || d),
+      done: () => undefined,
       failed: (missing) => {
+        for (const m of missing) if (askingRef.current[m]) { askingRef.current[m] = false; setAsking((a) => ({ ...a, [m]: false })); }
         setStatus((s) => ({ ...s, ...Object.fromEntries(missing.map((m) => [m, "error" as Status])) }));
         // A stream can't say why it failed. If the guest chart expired while the page was open,
         // re-create it silently, as on load (FR-DASH-19), instead of leaving cards in error.
@@ -97,7 +111,7 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
 
   useEffect(() => {
     if (!profile) return;
-    setCards({}); setStatus({}); setPlan([]); setDegraded(false); retries.current = {};
+    setCards({}); setStatus({}); setPlan([]); setAsking({}); retries.current = {}; asks.current = {}; askingRef.current = {};
     const group = streamGroup(profile.profile_id);
     streams.current = group;
     startStream();
@@ -134,6 +148,21 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
     setStatus((s) => ({ ...s, [id]: "streaming" }));
     startStream([id]);
   };
+
+  // D92: "Curated · Ask AI" on a card the AI couldn't word. The curated text stays while it asks.
+  const askAi = (id: string) => {
+    if (askingRef.current[id]) return;
+    const r = asks.current[id] ?? { n: 0, at: 0 };
+    if (r.n >= ASK_MAX) { setToast("We've asked the AI a few times for this card. Please try again later."); return; }
+    const wait = ASK_COOLDOWN_MS - (Date.now() - r.at);
+    if (wait > 0) { setToast(`Give it ${Math.ceil(wait / 1000)} seconds before asking again.`); return; }
+    asks.current[id] = { n: r.n + 1, at: Date.now() };
+    askingRef.current[id] = true;
+    setAsking((a) => ({ ...a, [id]: true }));
+    startStream([id]);
+  };
+  const canAsk = (c: InsightCard | undefined) => aiOn && !!c && c.badge !== "ai" && !!c.degraded;
+  const degraded = Object.values(cards).some((c) => c.degraded && c.badge !== "ai");
 
   const onChip = (factId: string) => {
     const f = profile?.master.facts[factId];
@@ -204,7 +233,7 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
             <span style={{ fontSize: 14, color: "var(--text2)" }}>{plan.length === 0 ? "Gathering your cards…" : arrived < plan.length ? `${arrived} of ${plan.length} cards have arrived` : "All your cards have arrived"}</span>
           </div>
           {!known && <div style={{ background: "rgba(255,217,160,.08)", border: "1px solid rgba(255,217,160,.5)", borderRadius: 16, padding: "16px 20px", maxWidth: 760, fontSize: 15, lineHeight: 1.6, color: "#FFE7C2" }}>Without a birth time we leave out your rising sign, the houses and both charts, and we only show what stayed true for your whole birth day. Cards that need a time say so.</div>}
-          {degraded && <div role="status" style={{ background: "rgba(139,124,246,.1)", border: "1px solid rgba(169,156,255,.5)", borderRadius: 16, padding: "16px 20px", maxWidth: 760, fontSize: 15, lineHeight: 1.6, color: "#DCD6FF" }}>Our AI writer is resting right now, so some cards show our reviewed library text instead. Nothing about your chart changes.</div>}
+          {degraded && <div role="status" style={{ background: "rgba(139,124,246,.1)", border: "1px solid rgba(169,156,255,.5)", borderRadius: 16, padding: "16px 20px", maxWidth: 760, fontSize: 15, lineHeight: 1.6, color: "#DCD6FF" }}>Our AI writer is resting right now, so some cards show our reviewed library text instead. Nothing about your chart changes. Tap <strong>Curated · Ask AI</strong> on a card to try the AI again.</div>}
           <nav aria-label="Sections" style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 8 }}>
             <a className="navpill" href="#charts"><span style={{ color: "var(--gold)" }}>✦</span>Your birth charts</a>
             {GROUPS.map((g) => <a key={g.id} className="navpill" href={`#${g.id}`}><span style={{ color: g.accent }}>{g.numeral}</span>{g.title}</a>)}
@@ -228,7 +257,7 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
           </nav>
         </section>
 
-        <ChartsSection m={m} profileId={profile.profile_id} tab={tab} setTab={setTab} selected={selected} setSelected={setSelected} inspect={inspectOn}
+        <ChartsSection m={m} profileId={profile.profile_id} tab={tab} setTab={setTab} selected={selected} setSelected={setSelected} inspect={inspectOn} aiOn={aiOn}
           onExpired={refresh} onAddTime={() => { if (draft) store.setDraft({ ...draft, timeUnknown: false }); navigate("/details"); }}
           onAskVeda={chatOn && allIn ? (q) => { setVedaOpen(true); setVedaAsk(q ? { ...q, n: Date.now() } : { id: null, n: Date.now() }); } : undefined} />
 
@@ -267,11 +296,11 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
                       <div className="vis"><CardVisual id={id} m={m} name={name} /></div>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
                         <div className="eyebrow" style={{ color: g.accent }}>{label}</div>
-                        <span className={`badge ${c.badge === "ai" ? "b-ai" : "b-cur"}`}>{c.badge === "ai" ? "AI-phrased" : "Curated"}</span>
+                        <SourceBadge ai={c.badge === "ai"} canAsk={canAsk(c)} asking={!!asking[id]} onAsk={() => askAi(id)} />
                       </div>
                       <h3 className="ttl" id={`t-${id}`}>{withName(c.headline, name, (used[id] = { done: false }))}</h3>
                       <p className="sum">{withName(c.summary, name, used[id])}</p>
-                      {c.degraded && <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "var(--lav)" }}>Showing our reviewed library text right now.</p>}
+                      {c.degraded && c.badge !== "ai" && <p aria-live="polite" style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "var(--lav)" }}>{asking[id] ? "Asking the AI to word this card…" : canAsk(c) ? "Showing our reviewed library text right now. Tap Curated to ask the AI again." : "Showing our reviewed library text right now."}</p>}
                       {c.fact_ids.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }} aria-label="Chart facts this card uses">
                         {c.fact_ids.filter((f) => m.facts[f]).slice(0, 3).map((f) => <button key={f} type="button" className="chipbtn" onClick={() => onChip(f)}>{m.facts[f].label}</button>)}
                       </div>}
@@ -292,7 +321,8 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
       </main>
       </div>
 
-      {reading && <Reading card={reading} m={m} profileId={profile.profile_id} name={name} readyIds={readyIds} onClose={closeCard} onOpen={openCard} onChip={onChip} />}
+      {reading && <Reading card={reading} m={m} profileId={profile.profile_id} name={name} readyIds={readyIds} onClose={closeCard} onOpen={openCard} onChip={onChip}
+        canAsk={canAsk(reading)} asking={!!asking[reading.module_id]} onAsk={() => askAi(reading.module_id)} />}
 
       {confirmStart && (
         <div className="overlay">

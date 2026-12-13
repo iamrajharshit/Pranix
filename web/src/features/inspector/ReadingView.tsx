@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The Inspector's Reading tab (I6): renders what the server sends, curated or AI-phrased (the badge
 // says which). No astrology here and no text of our own beyond section titles and status lines.
-import { Skeleton } from "../../ui";
+import { Skeleton, SourceBadge } from "../../ui";
 import type { ReadingLoad } from "./api";
 import type { InspectTarget } from "./urlState";
 
-export function ReadingView({ target, load, onRetry }: { target: InspectTarget; load: ReadingLoad; onRetry(): void }) {
+export function ReadingView({ target, load, onRetry, canAsk = false, onAsk, note = "" }: {
+  target: InspectTarget; load: ReadingLoad; onRetry(): void;
+  canAsk?: boolean; onAsk?(): void; note?: string;   // D92: ask the AI again for a curated reading
+}) {
   if (load.state === "error") {
     const s = load.error.status;
     const text = s === 503 ? "The reading is unavailable right now. The Snapshot is complete."
@@ -34,11 +37,13 @@ export function ReadingView({ target, load, onRetry }: { target: InspectTarget; 
   return (
     <article className="reading" aria-label="Reading" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <span className={`badge ${ai ? "b-ai" : "b-cur"}`}>{ai ? "AI-phrased" : "Curated"}</span>
+        <SourceBadge ai={ai} canAsk={canAsk} onAsk={onAsk} />
         <span style={{ fontSize: 13, color: "var(--muted)" }}>
-          {ai ? "Worded by AI from your chart facts, then checked by our rules." : "Written from our reviewed library."}
+          {ai ? "Worded by AI from your chart facts, then checked by our rules."
+            : canAsk ? "Written from our reviewed library. Tap Curated to ask the AI to word it." : "Written from our reviewed library."}
         </span>
       </div>
+      {note && <p role="status" style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "var(--lav)" }}>{note}</p>}
       <h3 style={{ margin: 0, font: "600 20px/1.35 var(--serif)", color: "#fff" }}>{r.headline}</h3>
       <p style={{ margin: 0, fontSize: 15, lineHeight: 1.65, color: "var(--text)" }}>{r.core}</p>
       {sections.filter(([, text]) => !!text).map(([title, text]) => (

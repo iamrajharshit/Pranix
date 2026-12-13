@@ -256,9 +256,9 @@ describe("the Reading tab (I6)", () => {
       return new Response(JSON.stringify(u.endsWith("/d9") ? D9 : D1), { status: 200, headers: { etag: '"x"', "content-type": "application/json" } });
     });
   });
-  function Harness() {
+  function Harness({ aiOn = false }: { aiOn?: boolean }) {
     const [tab, setTab] = useState<ChartTab>("d1");
-    return <ChartsSection m={sample as unknown as Master} profileId="p1" tab={tab} setTab={setTab} selected={null} setSelected={() => {}} onExpired={() => {}} onAddTime={() => {}} inspect />;
+    return <ChartsSection m={sample as unknown as Master} profileId="p1" tab={tab} setTab={setTab} selected={null} setSelected={() => {}} onExpired={() => {}} onAddTime={() => {}} inspect aiOn={aiOn} />;
   }
   const readings = () => calls.filter((u) => u.includes("/inspect/reading"));
 
@@ -289,6 +289,37 @@ describe("the Reading tab (I6)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Previous: Jupiter" }));
     expect(await screen.findByRole("heading", { name: AI.headline })).toBeTruthy();
     expect(readings().length).toBe(2);                         // Jupiter came from memory the second time
+  });
+  it("D92: with an AI configured, Curated is a button that asks the AI again for this reading", async () => {
+    let n = 0;
+    answer = () => json(++n === 1 ? CURATED : AI);
+    window.history.replaceState(null, "", "/dashboard?inspect=d1.Jupiter");
+    render(<Harness aiOn />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Reading" }));
+    const ask = await screen.findByRole("button", { name: "Curated. Ask the AI to word this" });
+    fireEvent.click(ask);
+    expect(await screen.findByRole("heading", { name: AI.headline })).toBeTruthy();
+    expect(screen.getByText("AI-phrased")).toBeTruthy();
+    expect(readings().length).toBe(2);                         // the curated copy was not reused
+    expect(screen.queryByRole("button", { name: /Ask the AI/ })).toBeNull();
+  });
+  it("D92: still curated says the AI is busy, and a quick second ask waits instead of calling", async () => {
+    window.history.replaceState(null, "", "/dashboard?inspect=d1.Jupiter");
+    render(<Harness aiOn />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Reading" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Curated. Ask the AI to word this" }));
+    expect(await screen.findByText(/free AI models are busy right now/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Curated. Ask the AI to word this" }));
+    expect(await screen.findByText(/seconds before asking again/)).toBeTruthy();
+    expect(readings().length).toBe(2);                         // first load + one ask; the quick second ask made no call
+  });
+  it("D92: without any AI configured, Curated is only a label", async () => {
+    window.history.replaceState(null, "", "/dashboard?inspect=d1.Jupiter");
+    render(<Harness />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Reading" }));
+    const article = await screen.findByRole("article", { name: "Reading" });
+    expect(within(article).queryByRole("button", { name: /Ask the AI/ })).toBeNull();
+    expect(within(article).getByText("Written from our reviewed library.")).toBeTruthy();
   });
   it("explains a failure calmly and retries", async () => {
     let first = true;

@@ -16,6 +16,11 @@ const readings = new Map<string, InspectReading>();
 
 export function clearInspectCache(): void { cache.clear(); inflight.clear(); readings.clear(); }
 
+/** D92: forget one curated reading, so the next load asks the server (and so the AI) again. */
+export function forgetReading(profileId: string, target: InspectTarget): void {
+  readings.delete(`${profileId}|${target.chart}|${target.kind}|${target.ref}`);
+}
+
 export async function loadInspectSet(profileId: string, chart: ChartId): Promise<InspectionSet> {
   const key = `${profileId}|${chart}`;
   const pending = inflight.get(key);

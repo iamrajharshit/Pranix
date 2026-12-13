@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The Chart Inspector panel (I1): renders what the server sends, in the D81 order. No astrology here.
 // Tabs: Snapshot (the engine's facts) and Reading (I6, fetched only when opened). Ask VEDA joins in V2.
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { Chip, ChipLink, Sheet, Skeleton, TabPanel, Tabs, type SheetSize } from "../../ui";
-import { useInspectReading, type Load } from "./api";
+import { forgetReading, useInspectReading, type Load } from "./api";
 import { HOUSE_WORDS, needsTime, summaryLines, titleOf, toSnapshot } from "./model";
 import { ReadingView } from "./ReadingView";
 import { stepTarget, type InspectTarget } from "./urlState";
@@ -11,7 +11,7 @@ import { stepTarget, type InspectTarget } from "./urlState";
 type View = "snapshot" | "reading" | "veda";
 export type AskVeda = (q: { id: string; text: string } | null) => void;
 
-export function InspectorPanel({ profileId, target, needsTimeOnly = false, note, load, size, onSize, onGo, onClose, onAddTime, onRetry, forceLayout, onAskVeda }: {
+export function InspectorPanel({ profileId, target, needsTimeOnly = false, note, load, size, onSize, onGo, onClose, onAddTime, onRetry, forceLayout, onAskVeda, aiOn = false }: {
   profileId: string;
   target: InspectTarget;
   needsTimeOnly?: boolean;           // a house link on an unknown-time profile (D81 §5): no data, just the reason
@@ -25,11 +25,28 @@ export function InspectorPanel({ profileId, target, needsTimeOnly = false, note,
   onRetry(): void;
   forceLayout?: "side" | "bottom";
   onAskVeda?: AskVeda;               // V2: set when VEDA is on and ready; otherwise the tab is hidden (VEDA-01)
+  aiOn?: boolean;                    // D92: an AI is configured, so a curated reading may be asked again
 }) {
   const bundle = load.state === "ready" ? load.data.bundles[`${target.kind}:${target.ref}`] : undefined;
   const [view, setView] = useState<View>("snapshot");      // kept while stepping through targets
   const [again, setAgain] = useState(0);
   const reading = useInspectReading(view === "reading" && bundle ? profileId : null, target, again);
+  // D92: ask the AI again for a curated reading. A few asks per target, with a pause between them.
+  const asks = useRef<Record<string, { n: number; at: number }>>({});
+  const [asked, setAsked] = useState<string | null>(null);   // the target last asked for, for the "still busy" note
+  const [askNote, setAskNote] = useState("");
+  const targetKey = `${target.chart}|${target.kind}|${target.ref}`;
+  const askAi = () => {
+    const r = asks.current[targetKey] ?? { n: 0, at: 0 };
+    if (r.n >= 3) { setAskNote("We've asked the AI a few times for this one. Please try again later."); return; }
+    const wait = 20_000 - (Date.now() - r.at);
+    if (wait > 0) { setAskNote(`Give it ${Math.ceil(wait / 1000)} seconds before asking again.`); return; }
+    asks.current[targetKey] = { n: r.n + 1, at: Date.now() };
+    setAskNote(""); setAsked(targetKey);
+    forgetReading(profileId, target);
+    setAgain((n) => n + 1);
+  };
+  const stillBusy = asked === targetKey && reading.state === "ready" && reading.data.badge !== "ai";
   const signLevel = load.state === "ready" && load.data.level === "sign";
   const name = titleOf(bundle, target.kind, target.ref);
   const prev = stepTarget(target, -1), next = stepTarget(target, 1);
@@ -67,7 +84,9 @@ export function InspectorPanel({ profileId, target, needsTimeOnly = false, note,
               </TabPanel>
             )}
             <TabPanel idBase="insp" id="reading" value={view}>
-              <ReadingView target={target} load={reading} onRetry={() => setAgain((n) => n + 1)} />
+              <ReadingView target={target} load={reading} onRetry={() => setAgain((n) => n + 1)}
+                canAsk={aiOn} onAsk={askAi}
+                note={askNote || (stillBusy ? "The free AI models are busy right now, so this is still our reviewed text. Try again in a minute." : "")} />
             </TabPanel>
             <TabPanel idBase="insp" id="snapshot" value={view}>
             <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>

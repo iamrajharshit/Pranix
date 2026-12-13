@@ -3,6 +3,7 @@
 export { Chip, ChipLink } from "./Chip";
 export { Sheet, afterDrag, type SheetSize } from "./Sheet";
 export { Skeleton } from "./Skeleton";
+export { SourceBadge } from "./SourceBadge";
 export { TabPanel, Tabs, type TabItem } from "./Tabs";
 export { Toast } from "./Toast";
 export { useFocusTrap } from "./useFocusTrap";

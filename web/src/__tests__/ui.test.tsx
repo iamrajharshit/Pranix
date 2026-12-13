@@ -7,7 +7,7 @@ import type { Master } from "../api/types";
 import ChartsSection from "../dashboard/ChartsSection";
 import sample from "../__fixtures__/sample_1984.json";
 import { formatTarget, normaliseTarget, parseTarget, stepTarget, withChart, type InspectTarget } from "../features/inspector/urlState";
-import { ChipLink, Sheet, TabPanel, Tabs, afterDrag, useQueryParam, type SheetSize } from "../ui";
+import { ChipLink, Sheet, SourceBadge, TabPanel, Tabs, afterDrag, useQueryParam, type SheetSize } from "../ui";
 
 afterEach(cleanup);
 
@@ -222,5 +222,24 @@ describe("North chart proportions (owner, 26 Nov: phone)", () => {
       expect(inside([sx, sy], SHAPES[i])).toBe(true);
       expect(Math.hypot(x - sx, y - sy)).toBeGreaterThanOrEqual(9); // % of the chart: room for a label between
     });
+  });
+});
+
+describe("SourceBadge (D92)", () => {
+  it("AI-phrased and plain Curated are labels, not buttons", () => {
+    render(<><SourceBadge ai /><SourceBadge ai={false} /><SourceBadge ai={false} canAsk /></>);
+    expect(screen.getByText("AI-phrased").tagName).toBe("SPAN");
+    expect(screen.getAllByText("Curated").every((e) => e.tagName === "SPAN")).toBe(true);  // canAsk without onAsk stays a label
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+  it("Curated that may ask is a button; asking disables it and says so", () => {
+    const onAsk = vi.fn();
+    const { rerender } = render(<SourceBadge ai={false} canAsk onAsk={onAsk} />);
+    fireEvent.click(screen.getByRole("button", { name: "Curated. Ask the AI to word this" }));
+    expect(onAsk).toHaveBeenCalledTimes(1);
+    rerender(<SourceBadge ai={false} canAsk asking onAsk={onAsk} />);
+    const busy = screen.getByRole("button", { name: "Asking the AI to word this" }) as HTMLButtonElement;
+    expect(busy.disabled).toBe(true);
+    expect(busy.getAttribute("aria-busy")).toBe("true");
   });
 });
