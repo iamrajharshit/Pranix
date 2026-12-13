@@ -179,6 +179,12 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .sheet-bottom .sheet-head, .sheet-bottom .sheet-body { padding: 0 18px; }
 .sheet-title { margin: 0; font: 600 30px/1.05 var(--serif); color: #fff; outline: none; }
 .sheet-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-bottom: 20px; }
+/* Rows inside a scrolling panel keep their own height: without this the tab bar (overflow-x: auto, so
+   min-height 0) was squashed to a few pixels on phones when the content was longer than the sheet (owner, 13 Dec). */
+.sheet-body > * { flex-shrink: 0; }
+/* The panel's tabs stay in reach while the content scrolls under them */
+.sheet-body > .ktabs { position: sticky; top: 0; z-index: 1; background: var(--panel); padding-top: 2px; }
+.sheet-bottom .sheet-title { font-size: 24px; line-height: 1.15; }
 .iconbtn { width: var(--tap); height: var(--tap); flex: none; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: transparent;
   color: var(--text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font: 500 13px var(--sans); }
 .iconbtn:hover { border-color: var(--gold); color: var(--gold-l); }

@@ -110,6 +110,13 @@ test("the Chart Inspector opens from the chart, keeps its target and reads it (I
   await expect(page.getByRole("button", { name: /^House nine, .*Saturn looks at it$/ })).toBeAttached();
   await axe(page);
 
+  // The tab bar keeps its full height when the content is longer than the sheet (owner's phone, 13 Dec):
+  // it had been squashed to a few pixels under the title on the half-height bottom sheet.
+  const bar = await panel.getByRole("tablist", { name: "Inspector views" }).boundingBox();
+  expect(bar!.height).toBeGreaterThanOrEqual(44);
+  const head = await panel.locator(".sheet-head").boundingBox();
+  expect(bar!.y).toBeGreaterThanOrEqual(head!.y + head!.height);
+
   // I6: the Reading tab asks the server only when opened; the test server's AI echoes the reviewed draft
   await panel.getByRole("tab", { name: "Reading" }).click();
   const reading = panel.getByRole("article", { name: "Reading" });
