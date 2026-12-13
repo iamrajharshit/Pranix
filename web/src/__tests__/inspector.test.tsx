@@ -148,9 +148,9 @@ describe("ChartsSection with the Inspector on", () => {
       return new Response(JSON.stringify(set), { status: 200, headers: { etag: `"${chart}"`, "content-type": "application/json" } });
     });
   });
-  function Harness({ m = sample as unknown as Master, id = "p1" }: { m?: Master; id?: string }) {
+  function Harness({ m = sample as unknown as Master, id = "p1", onExpired = () => {} }: { m?: Master; id?: string; onExpired?: () => void }) {
     const [tab, setTab] = useState<ChartTab>("d1");
-    return <ChartsSection m={m} profileId={id} tab={tab} setTab={setTab} selected={null} setSelected={() => {}} onExpired={() => {}} onAddTime={() => {}} inspect />;
+    return <ChartsSection m={m} profileId={id} tab={tab} setTab={setTab} selected={null} setSelected={() => {}} onExpired={onExpired} onAddTime={() => {}} inspect />;
   }
   it("clicking a planet opens the Inspector with the server's summary; Close returns focus", async () => {
     render(<Harness />);
@@ -202,6 +202,33 @@ describe("ChartsSection with the Inspector on", () => {
     render(<Harness />);
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.getByText("Sun in your fourth house, in Scorpio, a friend's sign.")).toBeTruthy());
+  });
+  // Owner's video, 13 Dec: after a server restart the panel flipped between the saved copy and an error.
+  const gone = () => new Response(JSON.stringify({ code: "CHART_EXPIRED", message: "Expired." }), { status: 410, headers: { "content-type": "application/problem+json" } });
+  it("a chart the server forgot (410) is re-created quietly: no error, the dashboard is told once", async () => {
+    const onExpired = vi.fn();
+    render(<Harness onExpired={onExpired} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Mars in Capricorn/ }));
+    await screen.findByText(/^Mars in your sixth house/);
+    fireEvent.click(screen.getByRole("button", { name: "Close inspector" }));
+    vi.mocked(window.fetch).mockImplementation(async () => gone());
+    fireEvent.click(screen.getByRole("button", { name: /^Mars in Capricorn/ }));
+    await waitFor(() => expect(onExpired).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText("We could not load this right now.")).toBeNull();
+    expect(screen.queryByText(/^Mars in your sixth house/)).toBeNull();          // the old chart's copy is forgotten
+    expect(screen.getByRole("status", { name: /Loading Mars/ })).toBeTruthy();   // waits for the new chart
+  });
+  it("a failed re-check keeps the copy already shown (the chart cannot change)", async () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByRole("button", { name: /^Mars in Capricorn/ }));
+    await screen.findByText(/^Mars in your sixth house/);
+    fireEvent.click(screen.getByRole("button", { name: "Close inspector" }));
+    vi.mocked(window.fetch).mockImplementation(async () => new Response("{}", { status: 503 }));
+    fireEvent.click(screen.getByRole("button", { name: /^Mars in Capricorn/ }));
+    await waitFor(() => expect(calls.length).toBeGreaterThan(0));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.getByText(/^Mars in your sixth house/)).toBeTruthy();
+    expect(screen.queryByText("We could not load this right now.")).toBeNull();
   });
   it("houses are buttons: open, chip into a planet, Next wraps from twelve to one", async () => {
     render(<Harness />);
