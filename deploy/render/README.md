@@ -31,9 +31,13 @@ The address is `https://pranix.onrender.com`, or with a suffix if that name is t
 ## 3. Check it
 Open the address. The first visit after a sleep takes about a minute.
 
-Then run the same checks as on Oracle, from any machine with bash, curl and Python (Git Bash or WSL on Windows):
+Then run the same checks as on Oracle, from any machine with bash, curl and Python:
 ```bash
 bash deploy/oracle/verify.sh pranix.onrender.com
+```
+On Windows, PowerShell has no `bash`; use the one that comes with Git for Windows, from the Pranix folder:
+```powershell
+& "C:\Program Files\Git\bin\bash.exe" deploy/oracle/verify.sh pranix.onrender.com
 ```
 Every line should say `PASS`. The line `All twelve cards stream end to end (Ns)` shows how long the cards took; a first run after a sleep is slower.
 

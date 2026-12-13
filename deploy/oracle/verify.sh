@@ -17,7 +17,11 @@ fails=0
 ok()   { if "$@" >/dev/null 2>&1; then printf 'PASS  %s\n' "$LABEL"; else printf 'FAIL  %s\n' "$LABEL"; fails=$((fails + 1)); fi; }
 is()   { [ "$1" = "$2" ]; }
 code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
-py()   { python3 - "$@"; }                     # py FILE <<'EOF' ... EOF: the JSON file is sys.argv[1]
+# python3 on Linux and macOS; on Windows (Git Bash) "python3" is often only a Microsoft Store stub, so
+# use whichever actually runs
+PY=python3; "$PY" -c "" 2>/dev/null || PY=python
+"$PY" -c "" 2>/dev/null || { echo "verify.sh needs Python 3 (python3 or python on PATH)"; exit 2; }
+py()   { "$PY" - "$@"; }                       # py FILE <<'EOF' ... EOF: the JSON file is sys.argv[1]
 spa=(-H "X-Requested-With: pranix-spa")
 
 echo "Checking $B"
