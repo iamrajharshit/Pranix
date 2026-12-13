@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Inspector data (I1): one call per chart returns every target (plan §8). Kept in memory per
 // "profile|chart" and revalidated with the ETag, so reopening is instant and a 304 costs nothing.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../api/client";
 import type { components } from "../../api/schema.gen";
 import type { ChartId, InspectTarget } from "./urlState";
@@ -54,8 +54,18 @@ export function prefetchInspect(profileId: string, chart: ChartId): void {
 
 export type Load = { state: "idle" | "loading" } | { state: "ready"; data: InspectionSet } | { state: "error"; error: ApiError };
 
-export function useInspectSet(profileId: string | null, chart: ChartId | null, retryKey = 0): Load {
+/** Forget everything held for one chart id: after a 410 the server no longer has it (FR-DASH-19). */
+function forgetProfile(profileId: string): void {
+  for (const m of [cache, readings] as Map<string, unknown>[]) for (const k of [...m.keys()]) if (k.startsWith(`${profileId}|`)) m.delete(k);
+}
+
+/** onExpired: the server restarted or the guest chart timed out (410 CHART_EXPIRED). The dashboard
+ *  re-creates the chart silently; meanwhile this stays "loading" instead of showing an error (owner's
+ *  video, 13 Dec: the panel flipped between the saved copy and "We could not load this right now"). */
+export function useInspectSet(profileId: string | null, chart: ChartId | null, retryKey = 0, onExpired?: () => void): Load {
   const [load, setLoad] = useState<Load>({ state: "idle" });
+  const expired = useRef(onExpired);
+  expired.current = onExpired;
   useEffect(() => {
     if (!profileId || !chart) { setLoad({ state: "idle" }); return; }
     let live = true;                         // last request wins (stale responses are dropped)
@@ -63,7 +73,12 @@ export function useInspectSet(profileId: string | null, chart: ChartId | null, r
     setLoad(hit ? { state: "ready", data: hit.data } : { state: "loading" });
     loadInspectSet(profileId, chart)
       .then((data) => { if (live) setLoad({ state: "ready", data }); })
-      .catch((error: ApiError) => { if (live) setLoad({ state: "error", error }); });
+      .catch((error: ApiError) => {
+        if (!live) return;
+        if (error.status === 410) { forgetProfile(profileId); setLoad({ state: "loading" }); expired.current?.(); return; }
+        // The chart is deterministic, so a copy we already hold is still right: keep it on a failed re-check.
+        if (!hit) setLoad({ state: "error", error });
+      });
     return () => { live = false; };
   }, [profileId, chart, retryKey]);
   return load;
@@ -77,8 +92,10 @@ const READING_TIMEOUT_MS = 30_000; // an AI answer may try more than one provide
 
 /** Fetched only when the Reading tab is open (plan §9). Kept per target for the tab's life; a new target
  *  cancels the request in flight, so the last click wins (plan §16.2). */
-export function useInspectReading(profileId: string | null, target: InspectTarget | null, retryKey = 0): ReadingLoad {
+export function useInspectReading(profileId: string | null, target: InspectTarget | null, retryKey = 0, onExpired?: () => void): ReadingLoad {
   const [load, setLoad] = useState<ReadingLoad>({ state: "idle" });
+  const expired = useRef(onExpired);
+  expired.current = onExpired;
   const key = profileId && target ? `${profileId}|${target.chart}|${target.kind}|${target.ref}` : null;
   useEffect(() => {
     if (!key || !profileId || !target) { setLoad({ state: "idle" }); return; }
@@ -97,6 +114,7 @@ export function useInspectReading(profileId: string | null, target: InspectTarge
         if (!res.ok) {
           let problem = null;
           try { problem = await res.json(); } catch { /* not JSON */ }
+          if (live && res.status === 410) { forgetProfile(profileId); expired.current?.(); return; } // stays "loading"
           if (live) setLoad({ state: "error", error: new ApiError(res.status, problem) });
           return;
         }

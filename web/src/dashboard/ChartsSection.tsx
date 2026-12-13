@@ -38,7 +38,7 @@ export default function ChartsSection({ m, profileId, tab, setTab, selected, set
   const norm = parsed ? normaliseTarget(parsed, known) : null;
   const target: InspectTarget | null = norm?.target ?? null;
   const housesNeedTime = norm?.note === "HOUSES_NEED_TIME" && parsed?.kind === "house" ? parsed : null; // D81 §5
-  const load = useInspectSet(target ? profileId : null, target ? target.chart : null, nonce);
+  const load = useInspectSet(target ? profileId : null, target ? target.chart : null, nonce, onExpired);
   const open = (t: InspectTarget | null) => setRaw(t ? formatTarget(t) : null);
   useEffect(() => { if (inspect) prefetchInspect(profileId, "d1"); }, [inspect, profileId]);       // instant first click
   useEffect(() => { if (target && tab !== "dasha" && tab !== target.chart && known) setTab(target.chart); }, [target?.chart]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -77,7 +77,7 @@ export default function ChartsSection({ m, profileId, tab, setTab, selected, set
   const panel = (target || housesNeedTime) && (
     <Suspense fallback={<Skeleton label="Opening the inspector" widths={["50%", "90%", "70%"]} />}>
     <InspectorPanel profileId={profileId} target={(target ?? housesNeedTime)!} needsTimeOnly={!!housesNeedTime} note={norm && norm.note === "D9_NEEDS_TIME" ? norm.note : null} load={load} size={size} onSize={setSize}
-      onGo={(t) => open(t)} onClose={() => open(null)} onAddTime={onAddTime} onRetry={() => setNonce((n) => n + 1)} onAskVeda={onAskVeda} aiOn={aiOn} />
+      onGo={(t) => open(t)} onClose={() => open(null)} onAddTime={onAddTime} onRetry={() => setNonce((n) => n + 1)} onAskVeda={onAskVeda} aiOn={aiOn} onExpired={onExpired} />
     </Suspense>
   );
   const ts = Object.fromEntries(m.flags.time_sensitive.map((t) => [t.fact_id, t.values]));

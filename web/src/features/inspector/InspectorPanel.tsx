@@ -11,7 +11,7 @@ import { stepTarget, type InspectTarget } from "./urlState";
 type View = "snapshot" | "reading" | "veda";
 export type AskVeda = (q: { id: string; text: string } | null) => void;
 
-export function InspectorPanel({ profileId, target, needsTimeOnly = false, note, load, size, onSize, onGo, onClose, onAddTime, onRetry, forceLayout, onAskVeda, aiOn = false }: {
+export function InspectorPanel({ profileId, target, needsTimeOnly = false, note, load, size, onSize, onGo, onClose, onAddTime, onRetry, forceLayout, onAskVeda, aiOn = false, onExpired }: {
   profileId: string;
   target: InspectTarget;
   needsTimeOnly?: boolean;           // a house link on an unknown-time profile (D81 §5): no data, just the reason
@@ -26,11 +26,12 @@ export function InspectorPanel({ profileId, target, needsTimeOnly = false, note,
   forceLayout?: "side" | "bottom";
   onAskVeda?: AskVeda;               // V2: set when VEDA is on and ready; otherwise the tab is hidden (VEDA-01)
   aiOn?: boolean;                    // D92: an AI is configured, so a curated reading may be asked again
+  onExpired?(): void;                // 410: the dashboard re-creates the chart (FR-DASH-19)
 }) {
   const bundle = load.state === "ready" ? load.data.bundles[`${target.kind}:${target.ref}`] : undefined;
   const [view, setView] = useState<View>("snapshot");      // kept while stepping through targets
   const [again, setAgain] = useState(0);
-  const reading = useInspectReading(view === "reading" && bundle ? profileId : null, target, again);
+  const reading = useInspectReading(view === "reading" && bundle ? profileId : null, target, again, onExpired);
   // D92: ask the AI again for a curated reading. A few asks per target, with a pause between them.
   const asks = useRef<Record<string, { n: number; at: number }>>({});
   const [asked, setAsked] = useState<string | null>(null);   // the target last asked for, for the "still busy" note

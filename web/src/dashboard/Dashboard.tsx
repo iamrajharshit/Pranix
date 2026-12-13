@@ -65,13 +65,18 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
   const name = draft?.name.trim() ?? "";
 
   // Load or refresh the chart: memory -> GET by id -> silent re-POST from the draft (FR-DASH-19).
-  const refresh = useCallback(async () => {
-    if (!draft) { setExpired(true); return; }
-    try {
-      setToast("Refreshing your chart…");
-      const p = await api.createProfile(toRequest(draft));
-      store.setProfileId(p.profile_id); onProfile(p);
-    } catch { setFailed(true); }
+  const refreshing = useRef<Promise<void> | null>(null);
+  const refresh = useCallback(() => {
+    if (!draft) { setExpired(true); return Promise.resolve(); }
+    // The cards, the Inspector and its reading can all hit the same 410: re-create the chart once.
+    refreshing.current ??= (async () => {
+      try {
+        setToast("Refreshing your chart…");
+        const p = await api.createProfile(toRequest(draft));
+        store.setProfileId(p.profile_id); onProfile(p);
+      } catch { setFailed(true); } finally { refreshing.current = null; }
+    })();
+    return refreshing.current;
   }, [draft, onProfile]);
 
   const refreshRef = useRef(refresh); // read by the stream's failure handler without restarting the stream

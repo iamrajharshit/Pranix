@@ -132,6 +132,47 @@ test("the Chart Inspector opens from the chart, keeps its target and reads it (I
 });
 
 
+test("the Inspector survives the server forgetting the chart (owner's video, 13 Dec)", async ({ page }) => {
+  // A redeploy or restart empties the server's memory: the open chart's id now answers 410.
+  await page.goto("/");
+  await page.getByRole("checkbox").first().check();
+  await page.getByRole("button", { name: "Start as guest" }).click();
+  await page.locator("#dd").fill("08"); await page.locator("#mm").fill("12"); await page.locator("#yy").fill("1984");
+  await page.locator("#hh").fill("12"); await page.locator("#mi").fill("20"); await page.locator("#ap").selectOption("AM");
+  await page.locator("#place").fill("Pune");
+  await page.locator("#places").getByRole("option", { name: /Pune/ }).click();
+  await page.getByRole("button", { name: "Reveal my chart" }).click();
+  await expect(page).toHaveURL(/dashboard/, { timeout: 30_000 });
+  await expect(page.locator("article.card")).toHaveCount(12, { timeout: 30_000 });
+
+  const mars = page.getByRole("button", { name: /^Mars in Capricorn/ });
+  await mars.click();
+  const panel = page.getByRole("region", { name: "Inspector" });
+  await expect(panel.getByText(/^Mars in your sixth house/)).toBeVisible();
+  await panel.getByRole("button", { name: "Close inspector" }).click();
+
+  const first = await page.evaluate(() => sessionStorage.getItem("pranix.profile"));
+  const gone = { status: 410, contentType: "application/problem+json",
+    body: JSON.stringify({ code: "CHART_EXPIRED", message: "Expired.", retry_after: null, reset_at: null, request_id: "-" }) };
+  expect(first).toBeTruthy();
+  let created = 0, errors = 0;
+  page.on("request", (r) => { if (r.method() === "POST" && /\/v1\/profiles$/.test(new URL(r.url()).pathname)) created++; });
+  await page.route(/\/v1\/profiles\/[^/?]+(\/.*)?$/, (route) => {
+    const id = new URL(route.request().url()).pathname.split("/")[3];
+    return id === first ? route.fulfill(gone) : route.continue();
+  });
+  page.on("console", (m) => { if (m.type() === "error" && !/410/.test(m.text())) errors++; });
+
+  await mars.click();
+  await expect(panel.getByText(/^Mars in your sixth house/)).toBeVisible({ timeout: 30_000 });
+  await expect(page).toHaveURL(/inspect=d1\.Mars/);                       // the same target, on the new chart
+  await expect(panel.getByText("We could not load this right now.")).toHaveCount(0);
+  await panel.getByRole("tab", { name: "Reading" }).click();
+  await expect(panel.getByRole("article", { name: "Reading" })).toBeVisible({ timeout: 30_000 });
+  expect(created).toBe(1);                                                // re-created once, not once per request
+  expect(errors).toBe(0);
+});
+
 test("the birth form says which box is wrong, as soon as you leave it (owner, 26 Nov)", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("checkbox").first().check();
