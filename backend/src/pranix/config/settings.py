@@ -8,7 +8,7 @@ from functools import cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # In a source checkout: <repo>/backend/src/pranix/config/settings.py. In the Docker image these
@@ -96,11 +96,29 @@ class Settings(BaseSettings):
     local_llm_timeout_s: float = Field(default=60.0, ge=1.0, le=600.0)
     local_llm_rpm: int = Field(default=6, ge=1)
     local_llm_concurrency: int = Field(default=1, ge=1, le=8)
+    # Where Gemma, the last AI before curated text, comes from (D91). One switch:
+    #   local       the OpenAI-compatible server at PRANIX_LOCAL_LLM_URL: Ollama on the PC, or llama.cpp
+    #               on a server ("ollama" is accepted as another name for it)
+    #   openrouter  Gemma on OpenRouter's free tier, with OPENROUTER_API_KEY. Chart facts only, never
+    #               typed chat: free endpoints may keep or train on prompts (D32, D91)
+    #   off         no Gemma at all
+    gemma_source: Literal["local", "openrouter", "off"] = "local"
+    openrouter_model: str = "google/gemma-4-26b-a4b-it:free"
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    openrouter_timeout_s: float = Field(default=30.0, ge=1.0, le=300.0)
+    # OpenRouter's free models: 20 requests a minute, and 50 a day (1,000 a day once the account has
+    # ever bought 10 credits). Failed calls count too. Set openrouter_rpd to your account's limit.
+    openrouter_rpm: int = Field(default=20, ge=1, le=20)
+    openrouter_rpd: int = Field(default=50, ge=1, le=1000)
+    # Gemma 4 can think before it answers. Off by default: a card needs wording, not reasoning, and
+    # thinking makes each answer slower. When on, the reasoning text is still never returned or kept.
+    openrouter_reasoning: bool = False
     # Which chain the insights use: "default" = Gemini free -> Groq -> local -> curated;
     # "dev" = local only (offline, zero cost); "cloud" = Gemini and Groq only (no local model).
     llm_chains: Literal["default", "dev", "cloud"] = "default"
     # Background re-wording (D77): a reading served as curated text is re-worded later by the local
-    # model, one at a time, and cached for the next reader. Needs PRANIX_LOCAL_LLM_URL.
+    # model, one at a time, and cached for the next reader. Needs gemma_source=local and
+    # PRANIX_LOCAL_LLM_URL; with OpenRouter the small daily quota is kept for live readers (D91).
     background_reword: bool = True
     background_reword_max: int = Field(default=200, ge=1, le=5000)
     # Test-only fake provider (F1): replaces every real provider; refused in prod.
@@ -121,11 +139,24 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = None
     groq_api_key: SecretStr | None = None
     local_llm_api_key: SecretStr | None = None
+    # Read from PRANIX_OPENROUTER_API_KEY or, as OpenRouter's own docs name it, OPENROUTER_API_KEY
+    openrouter_api_key: SecretStr | None = Field(
+        default=None,
+        validation_alias=AliasChoices("openrouter_api_key", "PRANIX_OPENROUTER_API_KEY", "OPENROUTER_API_KEY"),
+    )
     log_pepper: SecretStr | None = None
     chart_key_pepper: SecretStr | None = None
 
     @field_validator(
-        *("database_url", "gemini_api_key", "groq_api_key", "local_llm_api_key", "log_pepper", "chart_key_pepper"),
+        *(
+            "database_url",
+            "gemini_api_key",
+            "groq_api_key",
+            "local_llm_api_key",
+            "openrouter_api_key",
+            "log_pepper",
+            "chart_key_pepper",
+        ),
         mode="before",
     )
     @classmethod
@@ -135,13 +166,22 @@ class Settings(BaseSettings):
             v = v.get_secret_value()
         return None if isinstance(v, str) and not v.strip() else v
 
-    @field_validator("local_llm_url")
+    @field_validator("local_llm_url", "openrouter_base_url")
     @classmethod
     def _http_url(cls, v: str) -> str:
         v = v.strip()
         if v and not v.startswith(("http://", "https://")):
-            raise ValueError("local_llm_url must start with http:// or https://")
+            raise ValueError("must start with http:// or https://")
         return v.rstrip("/")
+
+    @field_validator("gemma_source", mode="before")
+    @classmethod
+    def _gemma_source_names(cls, v: object) -> object:
+        # "ollama" and "llamacpp" both mean the local OpenAI-compatible server
+        if isinstance(v, str):
+            v = v.strip().lower()
+            return "local" if v in ("ollama", "llamacpp", "llama.cpp") else v
+        return v
 
     @model_validator(mode="after")
     def _resolve_paths(self) -> Settings:
@@ -182,8 +222,10 @@ class Settings(BaseSettings):
             out.append("library_allow_drafts must be off in prod")
         if self.llm_chains == "dev":
             out.append("llm_chains=dev is for a developer machine, not prod")
-        if self.local_llm_url and self.local_llm_api_key is None:
+        if self.gemma_source == "local" and self.local_llm_url and self.local_llm_api_key is None:
             out.append("local_llm_api_key is required in prod when local_llm_url is set")
+        if self.gemma_source == "openrouter" and self.openrouter_api_key is None:
+            out.append("gemma_source=openrouter needs OPENROUTER_API_KEY")
         for n in REQUIRED_IN_PROD:
             v = getattr(self, n)
             if v is None:
@@ -193,7 +235,15 @@ class Settings(BaseSettings):
         return out
 
 
-SECRET_NAMES = ("database_url", "gemini_api_key", "groq_api_key", "local_llm_api_key", "log_pepper", "chart_key_pepper")
+SECRET_NAMES = (
+    "database_url",
+    "gemini_api_key",
+    "groq_api_key",
+    "local_llm_api_key",
+    "openrouter_api_key",
+    "log_pepper",
+    "chart_key_pepper",
+)
 REQUIRED_IN_PROD = ("log_pepper", "chart_key_pepper")
 MIN_PEPPER_CHARS = 32  # e.g. python -c "import secrets; print(secrets.token_hex(32))"
 

@@ -24,8 +24,10 @@ if TYPE_CHECKING:
     from .chain import Chain
 
 DataClass = Literal["facts", "user_text"]
-FACTS_ONLY: frozenset[str] = frozenset({"facts"})
-ANY_DATA: frozenset[str] = frozenset({"facts", "user_text"})
+FACTS: str = "facts"
+USER_TEXT: str = "user_text"
+FACTS_ONLY: frozenset[str] = frozenset({FACTS})
+ANY_DATA: frozenset[str] = frozenset({FACTS, USER_TEXT})
 
 
 class RoutingError(Exception):

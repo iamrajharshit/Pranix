@@ -225,11 +225,15 @@ class OpenAICompatible:
             headers["authorization"] = f"Bearer {self.api_key}"
         return headers
 
+    def _extra(self) -> dict[str, Any]:
+        """Provider-specific fields added to every request body (none for Ollama or llama.cpp)."""
+        return {}
+
     def stream(self, system: str, user: str, timeout: float) -> Iterator[str]:
         """Holds the model's slot until the answer ends or the caller stops reading (V1 Stop)."""
         self._acquire()
         try:
-            payload = _chat_payload(self.model, self.temperature, system, user)
+            payload = {**_chat_payload(self.model, self.temperature, system, user), **self._extra()}
             yield from _stream(f"{self.base_url}/chat/completions", self._headers(), payload, timeout)
         finally:
             self._slots.release()
@@ -247,6 +251,7 @@ class OpenAICompatible:
                     "stream": False,
                     "response_format": {"type": "json_object"},
                     "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+                    **self._extra(),
                 },
                 timeout,
             )
@@ -260,6 +265,28 @@ class OpenAICompatible:
             raise ProviderError("bad_output")
         u = data.get("usage") or {}
         return text, Usage(int(u.get("prompt_tokens", 0)), int(u.get("completion_tokens", 0)))
+
+
+@dataclass
+class OpenRouter(OpenAICompatible):
+    """Gemma on OpenRouter's free tier (D91): the same chat API as Ollama and llama.cpp, in the cloud.
+
+    Facts only. Free endpoints may keep prompts (Google's for 55 days) or train on them, so OpenRouter is
+    treated like Gemini's free tier: chart facts and reviewed text, never anything a person typed (D32).
+
+    Every Pranix call is one question and one answer, so there is no earlier reasoning to pass back. The
+    reasoning text is never asked for or kept: `exclude` drops it from the answer, and with reasoning off
+    the model answers straight away.
+    """
+
+    name: str = "openrouter"
+    reasoning: bool = False
+    accepts: frozenset[str] = FACTS_ONLY
+
+    def _extra(self) -> dict[str, Any]:
+        if self.reasoning:
+            return {"reasoning": {"effort": "low", "exclude": True}}
+        return {"reasoning": {"enabled": False}}
 
 
 @dataclass

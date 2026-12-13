@@ -4,9 +4,9 @@
 Chains by mode (`PRANIX_LLM_CHAINS`):
 
     mode     reading (facts: cards, Inspector)        chat (typed text: VEDA, V1)
-    default  Gemini free -> Groq -> local model       Groq -> local model
+    default  Gemini free -> Groq -> Gemma             Groq -> Gemma (local only)
     cloud    Gemini free -> Groq                      Groq
-    dev      local model only                         local model only
+    dev      Gemma only                               Gemma (local only)
 
 then the caller's own fallback (curated text, prepared answers). `background` (D77) is the local link
 alone, for re-wording curated serves later.
@@ -15,8 +15,17 @@ Each provider's link is built once and shared by every chain, so its breaker and
 Groq's quota is split between chat and readings (`groq_chat_share`), so readings can't starve chat.
 `router()` checks the routing at start-up: Gemini free can never end up serving typed text (D32).
 
-The local model is one `OpenAICompatible` link whatever runs it: Ollama on the PC or llama.cpp on
-the Oracle VM. Moving from one to the other changes PRANIX_LOCAL_LLM_URL (and the key), nothing else.
+Gemma comes from one place, chosen by `PRANIX_GEMMA_SOURCE` (D91):
+
+    local       an `OpenAICompatible` server: Ollama on the PC or llama.cpp on the Oracle VM. Moving
+                from one to the other changes PRANIX_LOCAL_LLM_URL (and the key), nothing else.
+    openrouter  `OpenRouter`, Gemma on OpenRouter's free tier. Facts only, so it serves readings but
+                never chat (typed text), and it does no background re-wording: its small daily quota
+                is kept for live readers. Capped per minute and per day.
+    off         no Gemma.
+
+Chat chains are built from the providers that accept typed text, so a facts-only provider can't slip
+into one; `check_routing` would stop start-up if it did.
 """
 
 from __future__ import annotations
@@ -26,8 +35,32 @@ from dataclasses import dataclass
 from ..config.settings import Settings
 from ..util.tokenbucket import TokenBucket
 from .chain import Chain, Link
-from .providers import Fake, Gemini, Groq, OpenAICompatible
-from .tasks import TASKS, RoutingError, check_routing
+from .providers import Fake, Gemini, Groq, OpenAICompatible, OpenRouter
+from .tasks import TASKS, USER_TEXT, RoutingError, check_routing
+
+
+def gemma_link(s: Settings) -> Link | None:
+    """Gemma, from wherever `gemma_source` says (D91). None when it's off or not configured."""
+    if s.gemma_source == "openrouter":
+        return openrouter_link(s)
+    if s.gemma_source == "local":
+        return local_link(s)
+    return None
+
+
+def openrouter_link(s: Settings) -> Link | None:
+    if s.openrouter_api_key is None:
+        return None
+    provider = OpenRouter(
+        s.openrouter_base_url,
+        s.openrouter_model,
+        s.openrouter_api_key.get_secret_value(),
+        max_concurrent=4,  # a cloud model: a few at once, within the per-minute cap
+        reasoning=s.openrouter_reasoning,
+    )
+    # per minute, and per day: the day's allowance refills evenly over the day, never all at once
+    daily = TokenBucket(s.openrouter_rpd / 1440, burst=s.openrouter_rpd)
+    return Link(provider, TokenBucket(s.openrouter_rpm), timeout=s.openrouter_timeout_s, daily=daily)
 
 
 def local_link(s: Settings) -> Link | None:
@@ -88,10 +121,8 @@ def router(s: Settings) -> Router:
     reading = insights_chain(s)
     if s.llm_fake != "off":
         chat = Chain(list(reading.links))  # the same fake link
-    elif s.llm_chains == "dev":
-        chat = Chain(list(reading.links))
-    else:  # typed text: Groq, then our own model; never Gemini free (D32)
-        chat = Chain([li for li in reading.links if isinstance(li.provider, (Groq, OpenAICompatible))])
+    else:  # typed text: only providers that accept it (Groq, a local model); never a free cloud tier (D32)
+        chat = Chain([li for li in reading.links if USER_TEXT in getattr(li.provider, "accepts", ())])
     chains = {"reading": reading, "chat": chat}
     problems = check_routing(chains)
     if problems:
@@ -102,12 +133,12 @@ def router(s: Settings) -> Router:
 def insights_chain(s: Settings) -> Chain:
     if s.llm_fake != "off":  # tests, end-to-end and load runs only (refused in prod)
         return Chain([Link(Fake(s.llm_fake, s.llm_fake_delay_ms), TokenBucket(100_000))])
-    local = local_link(s)
+    gemma = gemma_link(s)
     if s.llm_chains == "dev":
-        return Chain([local] if local else [])
+        return Chain([gemma] if gemma else [])
     links = cloud_links(s)
-    if s.llm_chains == "default" and local:
-        links.append(local)
+    if s.llm_chains == "default" and gemma:
+        links.append(gemma)
     return Chain(links)
 
 
@@ -117,7 +148,8 @@ def background_chain(s: Settings, live: Chain) -> Chain | None:
     if not s.background_reword or s.llm_fake != "off":
         return None
     for li in live.links:
-        if isinstance(li.provider, OpenAICompatible):
+        # our own model only: OpenRouter's daily quota is kept for live readers (D91)
+        if isinstance(li.provider, OpenAICompatible) and not isinstance(li.provider, OpenRouter):
             return Chain([Link(li.provider, li.bucket, timeout=li.timeout)])
     return None
 

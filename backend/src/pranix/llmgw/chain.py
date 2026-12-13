@@ -57,6 +57,8 @@ class Link:
     shares: dict[str, TokenBucket] = field(default_factory=dict)  # per-chain budget ("chat", "reading")
     # per-chain budget in model tokens a minute (D87): Groq's free plan caps tokens, not just requests
     tokens: dict[str, TokenBucket] = field(default_factory=dict)
+    # a second, slower cap on requests: OpenRouter's free models allow a fixed number a day (D91)
+    daily: TokenBucket | None = None
 
 
 @dataclass
@@ -104,7 +106,9 @@ class Chain:
             budget = link.tokens.get(task.chain) if task is not None else None
             if budget is not None and budget.take("chain", cost) is not None:
                 return False
-            return link.bucket.take("chain") is None
+            if link.bucket.take("chain") is not None:
+                return False
+            return link.daily is None or link.daily.take("chain") is None
 
     def _failed(self, link: Link, e: ProviderError, module: str, depth: int, started: float) -> None:
         if e.kind != "busy":  # busy is normal for a one-slot local model, not a fault

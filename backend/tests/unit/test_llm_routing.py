@@ -98,7 +98,8 @@ def test_router_builds_safe_chains_for_every_mode() -> None:
 def test_router_refuses_an_unsafe_chain(monkeypatch: pytest.MonkeyPatch) -> None:
     from pranix.llmgw import build
 
-    monkeypatch.setattr(build, "Groq", providers.Gemini)  # simulate a bad edit: the chat filter now keeps Gemini
+    # simulate a bad edit: the chat filter now keeps every provider that takes facts, Gemini free included
+    monkeypatch.setattr(build, "USER_TEXT", "facts")
     with pytest.raises(RoutingError, match="veda_chat"):
         router(Settings(env="test", **KEYS))
 
