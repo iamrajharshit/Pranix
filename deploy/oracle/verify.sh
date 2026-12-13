@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# After a deploy: check the live site end to end, from the outside, through Caddy and HTTPS.
-#   cd ~/Pranix/deploy/oracle && ./verify.sh            (reads PRANIX_DOMAIN from .env)
+# After a deploy: check the live site end to end, from the outside, over HTTPS.
+#   cd ~/Pranix/deploy/oracle && ./verify.sh            (Oracle: reads PRANIX_DOMAIN from .env)
 #   ./verify.sh pranix.duckdns.org                      (or name it)
+#   deploy/oracle/verify.sh pranix.onrender.com         (Render, D89: same checks from any machine)
 # Uses only the invented sample chart (8 Dec 1984, 00:20, Pune). Prints PASS/FAIL per check; exits 1 on any FAIL.
 set -uo pipefail
 cd "$(dirname "$0")"
@@ -43,9 +44,9 @@ EOF
 
 LABEL="No API map in production (/openapi.json is 404, D86)";   ok is "$(code "$B/openapi.json")" 404
 curl -fsS -D "$T/h.txt" -o /dev/null "$B/"   # GET, not HEAD: the app answers HEAD on / with 405
-[ -z "$local_test" ] && { LABEL="Security header: HSTS (Caddy)"; ok grep -qi '^strict-transport-security' "$T/h.txt"; }
+[ -z "$local_test" ] && { LABEL="Security header: HSTS"; ok grep -qi '^strict-transport-security' "$T/h.txt"; }
 LABEL="Security header: Content-Security-Policy";               ok grep -qi '^content-security-policy' "$T/h.txt"
-[ -z "$local_test" ] && { LABEL="Server software not announced (Caddy)"; ok bash -c "! grep -qi '^server:' '$T/h.txt'"; }
+[ -z "$local_test" ] && { LABEL="Server software not announced"; ok bash -c "! grep -qiE '^(server|x-render-origin-server):.*(uvicorn|python|caddy)' '$T/h.txt'"; }
 LABEL="Cross-site writes refused without the app's header (CSRF, D85)"
 ok is "$(code -X POST "$B/v1/profiles" -H 'content-type: application/json' -d '{}')" 403
 
@@ -69,7 +70,7 @@ EOF
 if [ -n "$pid" ]; then
   start=$(date +%s)
   curl -fsSN --max-time 120 "$B/v1/profiles/$pid/insights" > "$T/sse.txt"
-  LABEL="All twelve cards stream through Caddy ($(( $(date +%s) - start ))s)"
+  LABEL="All twelve cards stream end to end ($(( $(date +%s) - start ))s)"
   ok is "$(grep -c '^event: insight' "$T/sse.txt")" 12
   curl -fsS "$B/v1/profiles/$pid/dasha" > "$T/dasha.json" || echo '[]' > "$T/dasha.json"
   LABEL="Dasha timeline"
@@ -88,7 +89,7 @@ EOF
   if flag chat; then
     curl -fsSN --max-time 120 -X POST "$B/v1/chat" -H 'content-type: application/json' "${spa[@]}" \
       -d "{\"chart_ref\":\"$pid\",\"message\":\"What stands out in my chart?\"}" > "$T/chat.txt"
-    LABEL="VEDA answers through Caddy";                         ok grep -q '^event: done' "$T/chat.txt"
+    LABEL="VEDA answers end to end";                            ok grep -q '^event: done' "$T/chat.txt"
   else
     LABEL="VEDA is off (404) until its go-live gates pass"
     ok is "$(code -X POST "$B/v1/chat" -H 'content-type: application/json' "${spa[@]}" -d "{\"chart_ref\":\"$pid\",\"message\":\"hi\"}")" 404
