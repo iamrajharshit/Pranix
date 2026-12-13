@@ -1,5 +1,7 @@
 # Gemma on your PC for the live site (D89, D90)
 
+> **Simpler option (D91):** you don't need your PC at all if Gemma comes from OpenRouter's free tier: set `PRANIX_GEMMA_SOURCE=openrouter` and `OPENROUTER_API_KEY` (see `deploy/render/README.md` step 5). Use this page when you want Gemma on your own machine: it also serves VEDA chat and background re-wording, which OpenRouter never does. Set `PRANIX_GEMMA_SOURCE=local` for it.
+
 While Pranix runs on Render (no room for a model there), your PC serves Gemma 4 E2B as the last AI before library text. Render reaches it over HTTPS through Tailscale Funnel; a random key keeps everyone else out.
 
 ```
@@ -38,6 +40,7 @@ Render → your service → **Environment**:
 
 | Setting | Value |
 |---|---|
+| `PRANIX_GEMMA_SOURCE` | `local` |
 | `PRANIX_LOCAL_LLM_URL` | `https://<your address>/v1` |
 | `PRANIX_LOCAL_LLM_API_KEY` | Paste from the clipboard (step 3) |
 

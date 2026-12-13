@@ -41,8 +41,16 @@ services:
         sync: false
       - key: PRANIX_GROQ_API_KEY
         sync: false
-      # Gemma on the owner's PC behind Tailscale Funnel (D89), the last AI before library text.
-      # Leave the URL empty if the PC isn't serving; the chain then skips Gemma.
+      # Gemma, the last AI before library text (D91). openrouter = Gemma on OpenRouter's free tier: no PC
+      # needed, readings only (never chat). local = Gemma on the owner's PC behind Tailscale Funnel (D89).
+      # off = no Gemma. With openrouter, OPENROUTER_API_KEY is required (the service won't start without it).
+      - key: PRANIX_GEMMA_SOURCE
+        value: openrouter
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: PRANIX_OPENROUTER_RPD   # 50 a day on a new account; 1000 once it has ever bought 10 credits
+        value: "50"
+      # Only for PRANIX_GEMMA_SOURCE=local: the PC's Funnel address and key
       - key: PRANIX_LOCAL_LLM_URL
         sync: false                  # https://<pc-name>.<tailnet>.ts.net/v1
       - key: PRANIX_LOCAL_LLM_API_KEY

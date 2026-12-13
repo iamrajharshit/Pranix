@@ -84,12 +84,29 @@ def _print_routing(s: Settings) -> bool:
     return True
 
 
+def _gemma_line(s: Settings) -> str:
+    """Where Gemma comes from (D91), in one line, without any key."""
+    if s.gemma_source == "off":
+        return "off (PRANIX_GEMMA_SOURCE=off)"
+    if s.gemma_source == "openrouter":
+        if s.openrouter_api_key is None:
+            return "openrouter, but OPENROUTER_API_KEY is not set: no Gemma"
+        return (
+            f"openrouter {s.openrouter_model} (readings only, never chat; "
+            f"{s.openrouter_rpm}/min, {s.openrouter_rpd}/day; reasoning {'on' if s.openrouter_reasoning else 'off'})"
+        )
+    if not s.local_llm_url:
+        return "local, but PRANIX_LOCAL_LLM_URL is not set: no Gemma"
+    return f"local {s.local_llm_model} at {s.local_llm_url.split('//', 1)[-1].split('/', 1)[0]}"
+
+
 def check(s: Settings) -> int:
     from ..llmgw.build import describe
     from ..llmgw.providers import ProviderError
 
     chain = _chain(s)
     print(f"chain: {s.llm_chains}" + (f" (fake: {s.llm_fake})" if s.llm_fake != "off" else ""))
+    print(f"gemma: {_gemma_line(s)}")
     if not _print_routing(s):
         return 1
     from ..llmgw.build import background_chain, reword_gap_s
@@ -98,7 +115,8 @@ def check(s: Settings) -> int:
     print(
         f"background re-wording: on, one at a time, every {reword_gap_s(s):.0f} s at most (D77)"
         if bg is not None
-        else "background re-wording: off (needs PRANIX_LOCAL_LLM_URL and PRANIX_BACKGROUND_REWORD=true)"
+        else "background re-wording: off (needs PRANIX_GEMMA_SOURCE=local, PRANIX_LOCAL_LLM_URL and "
+        "PRANIX_BACKGROUND_REWORD=true)"
     )
     if not chain.links:
         print("no providers configured: every card uses reviewed library text")
