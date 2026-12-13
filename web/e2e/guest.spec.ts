@@ -207,6 +207,52 @@ test("a guest chart that expires while the page is open is re-created silently (
   expect(first).not.toBeNull();
 });
 
+test("a curated card can ask the AI again, and only that card is asked (D92)", async ({ page }) => {
+  // First load: the server's real stream, with the Identity card turned into what a busy free tier gives:
+  // reviewed text, AI tried and failed. Asking again goes to the real server (fake AI, which answers).
+  const asked: string[] = [];
+  await page.route(/\/v1\/profiles\/[^/]+\/insights/, async (route) => {
+    const url = new URL(route.request().url());
+    const only = url.searchParams.get("modules");
+    if (only) { asked.push(only); return route.continue(); }
+    const res = await route.fetch();
+    const body = (await res.text()).split("\n").map((line) => {
+      if (!line.startsWith("data: ")) return line;
+      const d = JSON.parse(line.slice(6));
+      return d.module_id === "identity" ? "data: " + JSON.stringify({ ...d, badge: "curated", degraded: true, prompt_version: null }) : line;
+    }).join("\n");
+    return route.fulfill({ status: 200, headers: { "content-type": "text/event-stream", "cache-control": "no-store" }, body });
+  });
+
+  await page.goto("/");
+  await page.getByRole("checkbox").first().check();
+  await page.getByRole("button", { name: "Start as guest" }).click();
+  await page.locator("#dd").fill("08");
+  await page.locator("#mm").fill("12");
+  await page.locator("#yy").fill("1984");
+  await page.locator("#hh").fill("12");
+  await page.locator("#mi").fill("20");
+  await page.locator("#ap").selectOption("AM");
+  await page.locator("#place").fill("Pune");
+  await page.locator("#places").getByRole("option", { name: /Pune/ }).click();
+  await page.getByRole("button", { name: "Reveal my chart" }).click();
+  await expect(page).toHaveURL(/dashboard/, { timeout: 30_000 });
+
+  const card = page.locator("#card-identity");
+  const ask = card.getByRole("button", { name: "Curated. Ask the AI to word this" });
+  await expect(ask).toBeVisible({ timeout: 30_000 });
+  await expect(card.getByText("Tap Curated to ask the AI again.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Tap Curated · Ask AI on a card", { exact: false })).toBeVisible();
+  await expect(page.locator("article.card .badge-ask")).toHaveCount(1);   // only the card the AI couldn't word
+  await axe(page);
+
+  await ask.click();
+  await expect(card.locator(".b-ai")).toBeVisible({ timeout: 30_000 });
+  await expect(card.getByRole("button", { name: /Ask the AI/ })).toHaveCount(0);
+  await expect(page.locator("article.card .b-ai")).toHaveCount(12);
+  expect(asked).toEqual(["identity"]);                                        // one card, not the whole dashboard
+});
+
 test("no third party is contacted, and the map asks before it loads (D86)", async ({ page, baseURL }) => {
   // Every request the page makes is recorded. Only our own origin is allowed, except OpenStreetMap
   // tiles after the person says yes. Fonts are self-hosted; no pixels, replay or chat widgets.

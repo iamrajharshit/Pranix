@@ -5,11 +5,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { InsightCard, Master } from "../api/types";
 import { Link } from "../components/Shell";
+import { SourceBadge } from "../ui";
 import { HOW, ORDER, SECTION_DOTS, SECTION_TITLES, withName } from "./config";
 
-export default function Reading({ card, m, profileId, name, readyIds, onClose, onOpen, onChip }: {
+export default function Reading({ card, m, profileId, name, readyIds, onClose, onOpen, onChip, canAsk = false, asking = false, onAsk }: {
   card: InsightCard; m: Master; profileId: string; name: string; readyIds: string[];
   onClose(): void; onOpen(id: string): void; onChip(factId: string): void;
+  canAsk?: boolean; asking?: boolean; onAsk?(): void;   // D92: ask the AI again for this curated card
 }) {
   const meta = ORDER.find((o) => o.id === card.module_id)!;
   const pos = readyIds.indexOf(card.module_id);
@@ -50,8 +52,10 @@ export default function Reading({ card, m, profileId, name, readyIds, onClose, o
           <div className="eyebrow" style={{ color: meta.group.accent }}>Constellation {meta.group.numeral} · {meta.group.title} · {meta.label}</div>
           <h2 id="pg-t" ref={heading} tabIndex={-1} className="h1m" style={{ maxWidth: 760, outline: "none" }}>{t(card.headline)}</h2>
           <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", justifyContent: "center" }}>
-            <span className={`badge ${card.badge === "ai" ? "b-ai" : "b-cur"}`}>{card.badge === "ai" ? "AI-phrased" : "Curated"}</span>
-            <span style={{ fontSize: 14, color: "var(--muted)" }}>{card.badge === "ai" ? "Worded by AI from your chart facts, then checked by our rules." : "Written from our reviewed library."}</span>
+            <SourceBadge ai={card.badge === "ai"} canAsk={canAsk} asking={asking} onAsk={onAsk} />
+            <span style={{ fontSize: 14, color: "var(--muted)" }} aria-live="polite">{card.badge === "ai" ? "Worded by AI from your chart facts, then checked by our rules."
+              : asking ? "Asking the AI to word this from your chart facts…"
+              : canAsk ? "Written from our reviewed library. The AI was busy; you can ask it again." : "Written from our reviewed library."}</span>
           </div>
         </header>
 
