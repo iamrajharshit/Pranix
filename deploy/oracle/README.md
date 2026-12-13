@@ -21,8 +21,37 @@ your **home region**. Never go above that, even during the trial.
 5. **Boot volume:** the default 50 GB is enough.
 6. "Out of host capacity" is a temporary shortage of free Arm servers. Try another availability domain,
    or try again later. **Don't upgrade the account** to get around it; that puts a card on it.
+7. **"API Error: Too many requests for the tenant"** (HTTP 429) is different: Oracle's API rate limit,
+   usually after several create attempts in a few minutes. Stop clicking Create, wait 15–30 minutes,
+   and use the script below rather than the button.
 
 Write down the **public IP**.
+
+## 1b. Or let a script keep trying (recommended when capacity is short)
+
+`create-instance.ps1` asks for the same server (one `VM.Standard.A1.Flex`, 2 OCPUs, 12 GB, Ubuntu 24.04,
+your public subnet, your SSH **public** key) every 5 minutes, across your availability domains,
+until it gets one, and stops. It backs off for 15–30 minutes on a 429, and stops on any error that
+retrying can't fix. It refuses to ask for more than 2 OCPUs / 12 GB, and refuses a private key.
+
+One-time setup on your Windows PC:
+1. Install the OCI CLI (PowerShell):
+   ```powershell
+   Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
+   iex ((New-Object System.Net.WebClient).DownloadString('https://raw.githubusercontent.com/oracle/oci-cli/master/scripts/install/install.ps1'))
+   ```
+2. `oci setup config` (accept the defaults; it creates an **API** key pair in `%USERPROFILE%\.oci`).
+3. Console → Profile (top right) → My profile → **API keys** → Add API key → paste the **public** API key
+   (`%USERPROFILE%\.oci\oci_api_key_public.pem`). The private API key never leaves your PC.
+4. Check: `oci iam availability-domain list` prints your domains.
+
+Then run (point it at your SSH **public** key, the `.pub` file):
+```powershell
+cd Pranix\deploy\oracle
+pwsh -ExecutionPolicy Bypass -File .\create-instance.ps1 -SshKeyFile "$HOME\Downloads\ssh-key-2026-11-28.key.pub"
+```
+Leave it running (the PC must stay awake). It beeps and prints the public IP when the server exists.
+Be patient rather than fast: hammering the API can get a tenancy locked.
 
 ## 2. Open ports 80 and 443 (two places)
 
@@ -86,8 +115,31 @@ The first build compiles the ephemeris library, downloads the place data and bui
 - Open `https://<name>.duckdns.org/` and make a chart.
 - `docker compose ps` should show `pranix` as healthy.
 
+**Check everything from the outside:**
+```sh
+./verify.sh
+```
+It goes through HTTPS and Caddy like a visitor: health, the golden self-test, production mode
+(no API map, the developer view off), security headers, the anti-forgery check, place search, the
+sample chart, all twelve cards streaming, the dasha, a card image, and the Inspector and VEDA if
+they are switched on. "All checks passed." means the deploy is good.
+
 **Library text:** `PRANIX_ENV=prod` serves only owner-approved library entries. Serving drafts on the
 public site (`PRANIX_LIBRARY_ALLOW_DRAFTS=true`) is the owner's decision; see `env.example`.
+
+## 5b. What is switched on (go-live gates)
+
+| Feature | Setting in `.env` | Turn on when |
+|---|---|---|
+| Dashboard, cards, charts, dasha | always on | — |
+| Chart Inspector (I1–I6) | `PRANIX_FEATURE_INSPECT=true` | The owner says so (all its library text is approved) |
+| VEDA chat (V1, V2) | `PRANIX_FEATURE_CHAT=true` | Track H passes: the owner's voice review of VEDA's fixed lines, the red-team evals, and Groq's data terms read first-hand (D32) |
+| VEDA suggested questions | approve `veda_questions.yaml` | The owner approves the wording (`docs/rules/VEDA_questions_review_v1.md`) |
+| Developer view (D88) | `PRANIX_CHAT_DEBUG` | **Never on this server.** Production refuses to start with it on |
+
+AI models: leave `PRANIX_LLM_CHAINS` unset (the default chain). Don't set `dev` here: that sends every
+request to the local model only. Model names are pinned in code (D87); override only after checking
+the provider's model list.
 
 ## 6. Optional: the private local model
 
@@ -106,8 +158,13 @@ Quick test, from inside the private network (the model has no public port):
 ```sh
 docker compose exec pranix python -c "import os,urllib.request as u; r=u.Request('http://llm:8080/v1/models', headers={'Authorization':'Bearer '+os.environ.get('LLM_API_KEY','')}); print(u.urlopen(r).status)"
 ```
-It prints `200`; the key reaches the container through `.env`. The app doesn't call the model yet; the
-gateway provider and benchmark come in a later change.
+It prints `200`; the key reaches the container through `.env`.
+
+**Wire it in (O3).** Add `PRANIX_LOCAL_LLM_URL=http://llm:8080/v1` to `.env` and run
+`docker compose up -d`. Gemma then becomes the last AI for cards and VEDA, and the background
+re-worder (D77). Check it with `docker compose exec pranix pranix-ctl llm check`. Before relying on it,
+measure E4B against the smaller E2B on this CPU (`LLM_MODEL=ggml-org/gemma-4-E2B-it-GGUF:Q4_K_M`) and
+keep whichever answers a card well inside `PRANIX_LOCAL_LLM_TIMEOUT_S`.
 
 Expected memory: OS ~1 GB, Pranix ≤2 GB, Caddy <0.25 GB, model ~6 GB, so about 8–9 GB of 12. Check
 with `docker stats --no-stream`. The model is capped at 1.5 cores with low CPU priority, so charts stay quick.
@@ -116,8 +173,9 @@ with `docker stats --no-stream`. The model is capped at 1.5 cores with low CPU p
 
 - **Update:** `cd ~/Pranix && git pull && cd deploy/oracle && docker compose up -d --build && docker image prune -f`
 - **Backups:** Oracle includes 5 free volume backups. After setup works, take one: Storage → Block volumes →
-  Boot volumes → your volume → Create manual backup. Pranix keeps no user data on the server (guest charts
-  are temporary; accounts live in Neon), so a backup only saves setup time.
+  Boot volumes → your volume → Create manual backup. Until accounts arrive, Pranix keeps no user data on the server (guest
+  charts are temporary), so a volume backup only saves setup time. Accounts (section 8) bring nightly
+  encrypted database backups.
 - **Idle reclamation:** Oracle may reclaim an A1 server that is idle for 7 days (CPU, network **and**
   memory all under 20%). With the model loaded, memory stays well above 20% (about 2.4 GB of 12) as real
   use. Don't run "fake load" scripts; they work around Oracle's policy.
@@ -149,7 +207,8 @@ docker compose run --rm pranix pranix-ctl db upgrade
    sudo chown $USER /etc/pranix/backup.key && chmod 600 /etc/pranix/backup.key
    ```
 4. In `.env`: `BACKUP_KEY_FILE=/etc/pranix/backup.key` and `BACKUP_TARGET=oci://pranix-backups`.
-5. `crontab -e`, add: `15 2 * * * cd ~/pranix/deploy/oracle && ./backup.sh >> ~/pranix-backup.log 2>&1`
+5. `crontab -e`, add: `15 2 * * * cd ~/Pranix/deploy/oracle && ./backup.sh >> ~/pranix-backup.log 2>&1`
+   (the clone is `~/Pranix` with a capital P; Linux paths are case-sensitive)
 6. Once a month: `./restore_drill.sh`. It restores the newest backup into a throwaway database,
    prints table row counts and the migration version, then deletes it. "drill: ok" means the
    backups work.
@@ -170,3 +229,7 @@ docker compose run --rm pranix pranix-ctl db upgrade
 | Every visitor is rate-limited together | `PRANIX_TRUST_PROXY` isn't `true` for the pranix service |
 | Email from Oracle about an idle instance | Model not running; `docker compose --profile llm up -d` |
 | `exec format error` | An amd64 image on the ARM server; see step 6 |
+| "Too many requests for the tenant" when creating the server | Oracle's API rate limit (429): wait 15–30 minutes; use `create-instance.ps1` (section 1b), which waits for you |
+| "Out of host capacity" / "Out of capacity for shape" | No free Arm servers right now: section 1b keeps trying every 5 minutes |
+| `verify.sh`: "Swiss Ephemeris files" fails | The image was built without the ephemeris files; rebuild with `docker compose build --no-cache pranix` |
+| `verify.sh`: "Card image renders" fails | `docker compose logs pranix`, look for `renderer` (fonts or Cairo missing from the image) |
