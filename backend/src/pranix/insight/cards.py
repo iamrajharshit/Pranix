@@ -17,6 +17,7 @@ MODULES = (
     "identity",
     "birthstar",
     "nameletter",
+    "today",
     "elements",
     "doshas",
     "chakras",
@@ -36,7 +37,7 @@ RULE_SELECTED = frozenset({"birthstar", "nameletter", "deity", "colors", "days"}
 SYNTHESIS = frozenset(MODULES)
 # New cards (D93) are offered only once their library text may be served: drafts show in
 # development, and the live site gets the card when the owner approves the review sheet.
-GATED = {"aims": ("aims",), "desire": ("desire",), "tree": ("tree",)}
+GATED = {"aims": ("aims",), "desire": ("desire",), "tree": ("tree",), "today": ("today",)}
 # Opt-in cards (D93): never in the default stream and never a card image; the person asks for them.
 OPT_IN = frozenset({"desire"})
 PROMPT_VERSION = "library@1"
@@ -609,10 +610,53 @@ def tree(m: Master, lib: Library) -> dict[str, Any]:
     )
 
 
+def today(m: Master, lib: Library) -> dict[str, Any]:
+    """Today (D93): the certain periods, today's Moon from the birth star (tara), the day's colour.
+    The colour is always known, so the card is never unavailable; missing parts say why."""
+    td = m.get("today")
+    if td is None:
+        return unavailable("today", "Today")
+    t = lib.get("today", "text")
+    lords = [p["lord"] for p in td["periods"]]
+    deepest = lib.get("planets", lords[-1]) if lords else None
+    colour = td["colour"]
+    if lords:
+        within = f", within {' and '.join(lords[1:])}" if len(lords) > 1 else ""
+        period = f"You are in the {lords[0]} period{within}."
+        about = _join(period, t["periods_partial"] if len(lords) < len(m["dasha"]["active_chain"] or []) else "")
+    else:
+        period, about = "", t["no_periods"]
+    tara = lib.get("today", "taras", td["tara"]["name"]) if td["tara"] else None
+    head = f"Today, {td['weekday']}: {tara['label'].lower()}" if tara else f"Today, {td['weekday']}"
+    summary = _join(
+        period,
+        tara["line"] if tara else "",
+        f"The colour for {td['weekday']} is {colour['name'].lower()}, linked with {colour['planet']}.",
+    )
+    star = f"Today's Moon is in {td['tara']['today_star']}." if td["tara"] else t["no_tara"]
+    detail = _join(t["intro"], about, star, t["note"])
+    items = [
+        f"Strength to lean on: {deepest['gift'].lower()}" if deepest else "",
+        f"Gentle edge to watch: {deepest['edge'].lower()}" if deepest else "",
+        f"Wear or keep something {colour['name'].lower()} nearby",
+    ]
+    return _card(
+        "today",
+        head[:60],
+        summary[:280],
+        detail,
+        [_sec("today", items), _sec("reflect", [tara["reflect"]] if tara else [])],
+        # Period chips only: a "Moon in <birth star>" chip beside today's Moon star reads as a contradiction.
+        ["dasha.maha", "dasha.antar"],
+        m,
+    )
+
+
 BUILDERS: dict[str, Callable[[Master, Library], dict[str, Any]]] = {
     "identity": identity,
     "birthstar": birthstar,
     "nameletter": nameletter,
+    "today": today,
     "elements": elements,
     "doshas": doshas,
     "chakras": chakras,

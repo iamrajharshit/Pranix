@@ -85,7 +85,8 @@ def create_profile(
 
     inp = BirthInput(local, tz, lat, lon, body.birth_time_known, body.time_accuracy, body.disambiguation, body.ruleset)
     try:
-        master = compute(inp, datetime.now(UTC).date())
+        # The Today card's day is the date at the birth place (D93); guest charts live a day at most.
+        master = compute(inp, datetime.now(UTC).date(), datetime.now(ZoneInfo(tz)).date())
     except BirthTimeError as e:
         raise ProblemError(
             422, e.code, MESSAGES.get(e.code, "That birth time is not valid."), options=e.options or None

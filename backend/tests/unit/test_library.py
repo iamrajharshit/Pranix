@@ -35,7 +35,9 @@ def test_approved_batch_and_production_mode() -> None:
     # Deep batches 1-5 (25 Nov, D80): the 27 nakshatra_deep entries. Signs batch 1: six sign_deep.
     # D93, approved 14 Dec 2026: Four aims (five entries) and Desire and creativity (fifteen).
     # Your sacred tree (D93): approved 14 Dec 2026.
-    assert lib.stats() == {"approved": 115 + 27 + 12 + 9 + 5 + 15 + 1, "draft": 0}
+    # Today (D93) is still a draft: its text block and nine tara entries wait for the review sheet.
+    assert lib.stats() == {"approved": 115 + 27 + 12 + 9 + 5 + 15 + 1, "draft": 1 + 9}
+    assert not lib.servable("today") and Library(allow_drafts=True).servable("today")
     assert lib.servable("tree")
     for kind in ("aims", "desire"):
         assert lib.servable(kind)

@@ -4,8 +4,8 @@
 export interface Group { id: string; numeral: string; title: string; accent: string; blurb: string; cards: { id: string; label: string }[] }
 
 export const GROUPS: Group[] = [
-  { id: "g1", numeral: "I", title: "Who you are", accent: "#F4C566", blurb: "Your rising sign, Moon and Sun, the star you were born under, and its naming syllable.",
-    cards: [{ id: "identity", label: "Who you are" }, { id: "birthstar", label: "Birth star" }, { id: "nameletter", label: "Naming syllable" }] },
+  { id: "g1", numeral: "I", title: "Who you are", accent: "#F4C566", blurb: "Your rising sign, Moon and Sun, the star you were born under, its naming syllable, and a card for today.",
+    cards: [{ id: "identity", label: "Who you are" }, { id: "birthstar", label: "Birth star" }, { id: "nameletter", label: "Naming syllable" }, { id: "today", label: "Today" }] },
   { id: "g2", numeral: "II", title: "Your nature", accent: "#6FD6C9", blurb: "The elements, body-mind tendencies and energy centres your chart leans towards.",
     cards: [{ id: "elements", label: "Elemental nature" }, { id: "doshas", label: "Body-mind tendencies" }, { id: "chakras", label: "Energy centres" }, { id: "desire", label: "Desire and creativity" }] },
   { id: "g3", numeral: "III", title: "Your path", accent: "#A99CFF", blurb: "What drives you, the season of life you are in, where you can grow and the aims of life your chart favours.",
@@ -18,7 +18,7 @@ export const ORDER = GROUPS.flatMap((g) => g.cards.map((c) => ({ ...c, group: g 
 
 /** New cards (D93) are shown only when the server's plan includes them: a card whose library text
  *  is still in review is not served on the live site, so it must not sit there as a skeleton. */
-export const NEW_CARDS = new Set(["aims", "desire", "tree"]);
+export const NEW_CARDS = new Set(["aims", "desire", "tree", "today"]);
 /** Opt-in cards (D93): loaded only after the person taps Show; never a share image. */
 export const OPT_IN = new Set(["desire"]);
 const OPT_KEY = "pranix.optin.desire";
@@ -31,7 +31,7 @@ export const SECTION_TITLES: Record<string, string> = {
   strengths: "Strengths", watch_points: "Watch points", try_this: "Try this", about_star: "About the star",
   tradition: "The tradition", variant: "Also possible", other_forms: "Other forms", qualities_to_grow: "Qualities to grow",
   practice: "A practice", this_season: "This season", how_to_use: "Ways to use them", ideas_for_the_day: "Ideas for the day",
-  how_we_choose: "How we choose",
+  how_we_choose: "How we choose", today: "For today", reflect: "To reflect on",
   growth_edges: "Growth edges", in_daily_life: "In daily life", // D80 structured readings
 };
 export const SECTION_DOTS = ["#F4C566", "#6FD6C9", "#A99CFF", "#F2A6C0"];
@@ -51,6 +51,7 @@ export const HOW: Record<string, string> = {
   deity: "Jaimini method: soul planet, its navamsa sign, the twelfth sign from it, and the planet that decides it.",
   colors: "Traditional colours of the planets that guide your chart: rising-sign lord, Moon-sign lord and soul planet.",
   days: "The weekdays of the same guiding planets.",
+  today: "The Dasha periods certain for your birth time (down to the third level at most), today's Moon star counted from your birth star (tara bala), and the weekday's colour. A tradition to reflect with, not a forecast.",
   tree: "The tree tradition links with your birth star (nakshatra vriksha). Regional lists differ a little; ours follows a common North Indian list.",
 };
 
