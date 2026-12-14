@@ -7,7 +7,9 @@ from spa_client import TestClient
 
 from pranix.config.settings import Settings, get_settings
 from pranix.gateway.app import create_app
-from pranix.insight.cards import MODULES
+from pranix.insight.cards import MODULES, OPT_IN
+
+DEFAULT = [m for m in MODULES if m not in OPT_IN]  # opt-in cards come only when asked for (D93)
 
 AGE = {"X-Age-Confirmed": "true"}
 BODY = {"place": {"place_id": "geonames:100001"}, "local_datetime": "1984-12-08T00:20:00", "birth_time_known": True}
@@ -40,9 +42,9 @@ def test_full_stream(c: TestClient) -> None:
     r = c.get(f"/v1/profiles/{pid}/insights")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
     ev = events(r.text)
-    assert ev[0][0] == "plan" and ev[0][2] == {"modules": list(MODULES), "chart_ref": pid}
+    assert ev[0][0] == "plan" and ev[0][2] == {"modules": DEFAULT, "chart_ref": pid}
     cards = [e for e in ev if e[0] == "insight"]
-    assert sorted(e[1] for e in cards) == sorted(MODULES)
+    assert sorted(e[1] for e in cards) == sorted(DEFAULT)
     assert all(e[2]["chart_ref"] == pid and e[2]["module_id"] == e[1] for e in cards)
     assert all(e[2]["state"] == "ready" for e in cards)
     assert ev[-1] == ("done", None, {"degraded": False})
@@ -55,6 +57,16 @@ def test_subset_and_errors(c: TestClient) -> None:
     assert c.get(f"/v1/profiles/{pid}/insights", params={"modules": "tarot"}).status_code == 422
     r = c.get("/v1/profiles/00000000-0000-0000-0000-000000000000/insights")
     assert r.status_code == 410 and r.json()["code"] == "CHART_EXPIRED"
+
+
+def test_desire_is_opt_in_and_never_an_image(c: TestClient) -> None:
+    # D93: not in the default stream; streamed when the person taps Show; never rendered as a card image
+    pid = c.post("/v1/profiles", json=BODY, headers=AGE).json()["profile_id"]
+    assert "desire" not in events(c.get(f"/v1/profiles/{pid}/insights").text)[0][2]["modules"]
+    ev = events(c.get(f"/v1/profiles/{pid}/insights", params={"modules": "desire"}).text)
+    assert ev[0][2]["modules"] == ["desire"] and ev[1][2]["state"] == "ready"
+    assert "desire" in c.get("/version").json()["modules"]  # offered here: drafts are served in tests
+    assert c.get(f"/v1/profiles/{pid}/cards/desire.png").status_code == 404
 
 
 def test_version_lists_no_providers_without_keys(c: TestClient) -> None:

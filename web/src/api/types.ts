@@ -20,6 +20,7 @@ export interface Syllable { pada: number; latin: string; deva: string }
 export interface Fact { label: string; target: { kind: string; ref: string; chart: "d1" | "d9" | "none" } }
 
 export type Aim = "dharma" | "artha" | "kama" | "moksha";
+export interface DesireFacet { planet: string; sign: string; element: string }
 
 export interface Master {
   meta: { schema_version: string; birth_time_known: boolean; ayanamsa_value: number; ephemeris_mode: string; ruleset: { id: string; version: number }; dasha_year_days: number };
@@ -37,6 +38,12 @@ export interface Master {
   chakras: { id: string; planet: string; dignity: Dignity; class: "dominant" | "balanced" | "low_activity" }[] | null;
   dasha: { as_of: string; active_chain: DashaPeriod[] | null };
   // D93: the four aims of life; null without a birth time (needs houses). Optional: older charts lack it.
+  // D93: Desire and creativity (opt-in): planets read by element; a facet that is not certain is null.
+  desire?: {
+    draws: DesireFacet | null; pursues: DesireFacet | null; feels: DesireFacet | null;
+    where: { houses: Record<string, string[]>; lead: number[] } | null;
+    sacral: { planet: string; class: "dominant" | "balanced" | "low_activity" } | null;
+  } | null;
   aims?: { groups: { aim: Aim; houses: number[]; planets: string[] }[]; lead: Aim[]; label: "one" | "shared" | "spread"; minute_sensitive: boolean } | null;
   facts: Record<string, Fact>;
   flags: {

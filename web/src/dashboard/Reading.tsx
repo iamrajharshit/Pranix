@@ -6,7 +6,7 @@ import { api } from "../api/client";
 import type { InsightCard, Master } from "../api/types";
 import { Link } from "../components/Shell";
 import { SourceBadge } from "../ui";
-import { HOW, ORDER, SECTION_DOTS, SECTION_TITLES, withName } from "./config";
+import { HOW, OPT_IN, ORDER, SECTION_DOTS, SECTION_TITLES, withName } from "./config";
 
 export default function Reading({ card, m, profileId, name, readyIds, onClose, onOpen, onChip, canAsk = false, asking = false, onAsk }: {
   card: InsightCard; m: Master; profileId: string; name: string; readyIds: string[];
@@ -39,7 +39,7 @@ export default function Reading({ card, m, profileId, name, readyIds, onClose, o
           <button type="button" className="navbtn" onClick={onClose}><span aria-hidden="true">←</span> Back to your map</button>
           <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
             <span style={{ fontSize: 14, color: "var(--muted)" }}>Card {pos + 1} of {readyIds.length}</span>
-            {(card.state === "ready" || card.state === "fallback") && /* a card without content has no image (the server answers 404) */
+            {(card.state === "ready" || card.state === "fallback") && !OPT_IN.has(card.module_id) && /* no image: no content, or an opt-in card (D93) */
               <button type="button" className="navbtn" onClick={() => setImg(true)}><span aria-hidden="true">⤓</span> Save as image</button>}
           </div>
         </div>

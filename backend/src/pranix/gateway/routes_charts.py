@@ -12,7 +12,7 @@ from fastapi import APIRouter, Query, Request, Response
 from ..cardimg.render import CardImageInput, CardTextRejected
 from ..ephemeris import dasha
 from ..ephemeris.ruleset import load_ruleset
-from ..insight.cards import offered
+from ..insight.cards import OPT_IN, offered
 from .guest_store import GuestChart
 from .problems import ProblemError
 from .ratelimit import enforce
@@ -74,7 +74,7 @@ def dasha_periods(
 @router.get("/v1/profiles/{profile_id}/cards/{module_id}.png")
 def card_image(request: Request, profile_id: str, module_id: str) -> Response:
     enforce(request.app.state.limits["images"], request, request.app.state.settings.trust_proxy)
-    if module_id not in offered(request.app.state.library):
+    if module_id not in offered(request.app.state.library) or module_id in OPT_IN:  # never an image (D93)
         raise ProblemError(404, "CARD_NOT_AVAILABLE", "That card is not available as an image.")
     renderer = request.app.state.renderer
     if renderer is None:

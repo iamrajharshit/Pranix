@@ -168,6 +168,16 @@ def facts_for(module: str, m: Master) -> dict[str, Any]:
         return _growth(m)
     if module == "aims":
         return _aims(m)
+    if module == "desire":
+        d = m["desire"]
+        return {
+            "what_draws_you": d["draws"],
+            "how_you_pursue": d["pursues"],
+            "how_you_feel_it": d["feels"],
+            "where_it_seeks_expression": ({"houses": [word(h) for h in d["where"]["lead"]]} if d["where"] else None),
+            "sacral_centre": d["sacral"]["class"] if d["sacral"] else None,
+            "style_never_a_score": True,
+        }
     if module == "deity":
         return _deity(m)
     if module == "colors":

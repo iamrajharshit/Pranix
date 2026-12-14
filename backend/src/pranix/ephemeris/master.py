@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Master JSON builder: meta, identity, nakshatra, naming, d1, d9, purpose, ishta_devta, colors,
-days, elements, doshas, chakras, dasha, aims, facts, flags.
+days, elements, doshas, chakras, dasha, aims, desire, facts, flags.
 
 Unknown birth time follows the certain-only rule (D56): the chart is computed at the start
 (00:00:00) and end (23:59:59) of the local birth day; a value is published only when both
@@ -21,11 +21,11 @@ from fractions import Fraction
 from typing import Any, Literal
 
 from .. import __version__
-from . import aims, allies, angles, charts, dasha, facts, heuristics, swe
+from . import aims, allies, angles, charts, dasha, desire, facts, heuristics, swe
 from .ruleset import Ruleset, load_ruleset, load_table
 from .timeconv import BirthTimeError, day_bounds_utc, julian_day_ut, to_utc
 
-SCHEMA_VERSION = "1.2.0"  # 1.1: flags.minute_window, flags.minute_sensitive (D83); 1.2: aims (D93)
+SCHEMA_VERSION = "1.3.0"  # 1.1: minute flags (D83); 1.2: aims; 1.3: desire (D93)
 NEAR_TOL = 0.01
 NEAR_TOL_LAGNA = 0.25
 # D83 (owner, 26 Nov 2026): the margin each stated accuracy gets; not stated counts as exact
@@ -95,7 +95,10 @@ def _meta(rs: Ruleset, inp: BirthInput, snap: _Snapshot, mode: str) -> dict[str,
         "ruleset": {"id": rs.id, "version": rs.version, "hash": rs.hash},
         "rulesets": [
             {"id": t.id, "version": t.version, "hash": t.hash}
-            for t in (load_table(r) for r in (allies.ISHTA, allies.COLORS, allies.DAYS, allies.NAMING, aims.AIMS))
+            for t in (
+                load_table(r)
+                for r in (allies.ISHTA, allies.COLORS, allies.DAYS, allies.NAMING, aims.AIMS, desire.DESIRE)
+            )
         ],
         "ayanamsa": "lahiri",
         "ayanamsa_value": swe.ayanamsa(snap.jd),
@@ -240,6 +243,7 @@ def _known(rs: Ruleset, inp: BirthInput, as_of: date, mode: str) -> dict[str, An
             "minute_sensitive": minute,
         },
         "aims": four_aims,
+        "desire": desire.desire(rs, d1["planets"], True),  # D93: opt-in card, style never a score
     }
     m["facts"] = facts.build(m)
     return m
@@ -327,6 +331,7 @@ def _unknown(rs: Ruleset, inp: BirthInput, as_of: date, mode: str) -> dict[str, 
         "dasha": {"as_of": as_of.isoformat(), "active_chain": _chain(rs, noon, as_of, 2) if lords_same else None},
         "flags": {"near_boundary": [], "time_sensitive": ts, "minute_window": None, "minute_sensitive": []},
         "aims": None,  # needs houses, so a birth time (D56)
+        "desire": desire.desire(rs, planets, False),  # only the facets that are certain all day
     }
     m["facts"] = facts.build(m)
     return m

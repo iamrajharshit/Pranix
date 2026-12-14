@@ -39,6 +39,14 @@ test("guest reaches a complete dashboard and every screen passes axe", async ({ 
   const aims = page.locator("#card-aims");
   await expect(aims.getByRole("img", { name: /Four aims of life: Artha leads/ })).toBeVisible();
   await expect(page.locator("#g3 article.card")).toHaveCount(4);
+  // D93: Desire and creativity is opt-in: a tile first, the card only after Show, and Hide folds it back
+  await expect(page.locator("#card-desire")).toHaveCount(0);
+  await page.locator("#optin-desire").getByRole("button", { name: "Show this card" }).click();
+  await expect(page.locator("#card-desire").getByRole("img", { name: /Desire and creativity: draws earth \(Venus\)/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("#g2 article.card")).toHaveCount(4);
+  await page.locator("#card-desire").getByRole("button", { name: "Hide" }).click();
+  await expect(page.locator("#card-desire")).toHaveCount(0);
+  await expect(page.locator("#optin-desire")).toBeVisible();
   await axe(page);
 
   // F4: the D9 tab describes the D9 chart, not the D1 rising sign

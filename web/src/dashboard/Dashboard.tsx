@@ -16,7 +16,7 @@ import { SourceBadge } from "../ui";
 import { useQueryParam } from "../ui/useUrlState";
 import CardVisual from "./CardVisual";
 import ChartsSection, { type ChartTab } from "./ChartsSection";
-import { GROUPS, ORDER, shownCard, withName } from "./config";
+import { GROUPS, OPT_IN, ORDER, readOptIn, shownCard, withName, writeOptIn } from "./config";
 import Reading from "./Reading";
 
 const RETRY_COOLDOWN_MS = 10_000;
@@ -43,6 +43,9 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
   const [inspectOn, setInspectOn] = useState(false); // PRANIX_FEATURE_INSPECT, read from /version
   const [chatOn, setChatOn] = useState(false);       // PRANIX_FEATURE_CHAT (VEDA, V1)
   const [chatDebug, setChatDebug] = useState(false); // D88: developer view, never in prod
+  const [served, setServed] = useState<string[] | null>(null); // D93: the cards this server serves
+  const [desireOn, setDesireOn] = useState(readOptIn);          // D93: opt-in, remembered in this browser only
+  const desireAsked = useRef<string | null>(null);
   const [aiOn, setAiOn] = useState(false);           // any AI provider configured: curated readings may be asked again (D92)
   const [asking, setAsking] = useState<Record<string, boolean>>({});
   const [vedaOpen, setVedaOpen] = useState(false);
@@ -50,7 +53,7 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
   const [inspectRaw, setInspect] = useQueryParam(PARAM);
   useEffect(() => {
     api.version()
-      .then((v) => { setInspectOn(!!v.feature_flags.inspect); setChatOn(!!v.feature_flags.chat); setChatDebug(!!v.feature_flags.chat_debug); setAiOn(v.ai_providers.length > 0); })
+      .then((v) => { setInspectOn(!!v.feature_flags.inspect); setChatOn(!!v.feature_flags.chat); setChatDebug(!!v.feature_flags.chat_debug); setAiOn(v.ai_providers.length > 0); setServed(v.modules ?? null); })
       .catch(() => { setInspectOn(false); setChatOn(false); setAiOn(false); });
   }, []);
   const [toast, setToast] = useState("");
@@ -94,7 +97,7 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
     if (!profile || !streams.current) return;
     streams.current.start({
       // a one-card retry or Ask AI streams a one-card plan: add to the dashboard's plan, never replace it
-      plan: (mods) => { setPlan((p) => (only ? [...p, ...mods.filter((x) => !p.includes(x))] : mods)); setStatus((s) => ({ ...Object.fromEntries(mods.map((m) => [m, "streaming" as Status])), ...s })); },
+      plan: (mods) => { setPlan((p) => (only ? [...p, ...mods.filter((x) => !p.includes(x))] : [...mods, ...p.filter((x) => OPT_IN.has(x) && !mods.includes(x))])); setStatus((s) => ({ ...Object.fromEntries(mods.map((m) => [m, "streaming" as Status])), ...s })); },
       card: (c) => {
         if (askingRef.current[c.module_id]) {
           askingRef.current[c.module_id] = false;
@@ -123,6 +126,18 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
     startStream();
     return () => { group.closeAll(); if (streams.current === group) streams.current = null; };
   }, [profile, startStream]);
+
+  // D93: the opt-in card streams only once asked for, once per chart.
+  useEffect(() => {
+    if (!profile || !desireOn || !served?.includes("desire") || desireAsked.current === profile.profile_id) return;
+    desireAsked.current = profile.profile_id;
+    startStream(["desire"]);
+  }, [profile, desireOn, served, startStream]);
+  const showDesire = () => { writeOptIn(true); setDesireOn(true); };
+  const hideDesire = () => {
+    writeOptIn(false); setDesireOn(false); desireAsked.current = null;
+    setPlan((p) => p.filter((x) => !OPT_IN.has(x)));
+  };
 
   // Reading history (FR-DASH-15): Back closes the reading.
   useEffect(() => {
@@ -310,11 +325,21 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
                       {c.fact_ids.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }} aria-label="Chart facts this card uses">
                         {c.fact_ids.filter((f) => m.facts[f]).slice(0, 3).map((f) => <button key={f} type="button" className="chipbtn" onClick={() => onChip(f)}>{m.facts[f].label}</button>)}
                       </div>}
-                      <div style={{ marginTop: "auto" }}><button type="button" className="more" id={`more-${id}`} onClick={() => openCard(id)}>Read the full reading <span aria-hidden="true">✦</span></button></div>
+                      <div style={{ marginTop: "auto", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+                        <button type="button" className="more" id={`more-${id}`} onClick={() => openCard(id)}>Read the full reading <span aria-hidden="true">✦</span></button>
+                        {OPT_IN.has(id) && <button type="button" className="btn btn-ghost btn-sm" onClick={hideDesire}>Hide</button>}
+                      </div>
                     </>)}
                   </article>
                 );
               })}
+              {g.id === "g2" && served?.includes("desire") && !desireOn && (
+                <div className="card" id="optin-desire" style={{ boxShadow: `inset 0 3px 0 ${g.accent}`, gap: 10 }}>
+                  <div className="eyebrow" style={{ color: g.accent }}>Desire and creativity</div>
+                  <p className="sum" style={{ margin: 0 }}>How your desire and creative energy tend to move: a style, never a score. Private to this browser and never made into an image.</p>
+                  <div><button type="button" className="btn btn-ghost btn-sm" onClick={showDesire}>Show this card</button></div>
+                </div>
+              )}
             </div>
           </section>
         ))}

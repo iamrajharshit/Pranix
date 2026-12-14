@@ -33,6 +33,12 @@ MEDICAL = re.compile(
     # ("health" stays allowed: the doshas card's own disclaimer says "not health advice")
     re.I,
 )
+# D93: the Desire and creativity card describes style; no card, curated or AI-worded, is explicit.
+EXPLICIT = re.compile(
+    r"\b(sex|sexual\w*|sexy|erotic\w*|orgasm\w*|libido|arous\w*|genital\w*|naked|nude|nudity|porn\w*|"
+    r"seduc\w*|lust\w*|horny|kink\w*|fetish\w*|bed ?room)\b",
+    re.I,
+)
 _NAME = "{{name}}"
 _TOKEN = re.compile(r"\{\{?[^}]*\}?\}")
 
@@ -61,6 +67,8 @@ def check_text(field: str, text: str) -> None:
         raise GuardrailError("FEAR_LEXICON", field)
     if MEDICAL.search(text):
         raise GuardrailError("MEDICAL_LEXICON", field)
+    if EXPLICIT.search(text):
+        raise GuardrailError("EXPLICIT_LEXICON", field)
     if _TOKEN.search(text.replace(_NAME, "")):
         raise GuardrailError("TEMPLATE_TOKEN", field)
 

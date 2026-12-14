@@ -225,6 +225,28 @@
       }
     ]
   },
+  "desire": {
+    "draws": {
+      "element": "Earth",
+      "planet": "Venus",
+      "sign": "Capricorn"
+    },
+    "feels": {
+      "element": "Earth",
+      "planet": "Moon",
+      "sign": "Taurus"
+    },
+    "pursues": {
+      "element": "Earth",
+      "planet": "Mars",
+      "sign": "Capricorn"
+    },
+    "sacral": {
+      "class": "balanced",
+      "planet": "Venus"
+    },
+    "where": null
+  },
   "doshas": {
     "dominant": [
       "Kapha"
@@ -426,7 +448,7 @@
       "id": "vedic-core",
       "version": 1
     },
-    "schema_version": "1.2.0"
+    "schema_version": "1.3.0"
   },
   "nakshatra": null,
   "naming": {
