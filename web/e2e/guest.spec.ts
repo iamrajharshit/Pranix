@@ -10,6 +10,10 @@ async function axe(page: Page) {
   expect(serious.map((v) => `${v.id}: ${v.nodes.length} nodes`)).toEqual([]);
 }
 
+// Twelve cards plus Four aims of life (D93). The test server serves library drafts, so cards still
+// in review show here; the live site shows them only once the owner approves their text.
+const CARDS = 13;
+
 test("guest reaches a complete dashboard and every screen passes axe", async ({ page }) => {
   await page.goto("/");
   await axe(page);
@@ -29,8 +33,12 @@ test("guest reaches a complete dashboard and every screen passes axe", async ({ 
   await page.getByRole("button", { name: "Reveal my chart" }).click();
 
   await expect(page).toHaveURL(/dashboard/, { timeout: 30_000 });
-  await expect(page.locator("article.card")).toHaveCount(12, { timeout: 30_000 });
+  await expect(page.locator("article.card")).toHaveCount(CARDS, { timeout: 30_000 });
   await expect(page.getByText("Leo").first()).toBeVisible();
+  // D93: Four aims of life sits in Your path, read from the houses (Moon, Mars, Venus, Rahu in artha)
+  const aims = page.locator("#card-aims");
+  await expect(aims.getByRole("img", { name: /Four aims of life: Artha leads/ })).toBeVisible();
+  await expect(page.locator("#g3 article.card")).toHaveCount(4);
   await axe(page);
 
   // F4: the D9 tab describes the D9 chart, not the D1 rising sign
@@ -50,7 +58,7 @@ test("guest reaches a complete dashboard and every screen passes axe", async ({ 
   expect(ariaWarnings).toEqual([]);
   await expect(page.getByText("Reflect", { exact: true })).toBeVisible();
   await expect(page.locator(".page").getByText("AI-phrased")).toBeVisible();
-  await expect(page.locator("article.card .b-ai")).toHaveCount(12); // every card is now AI-written
+  await expect(page.locator("article.card .b-ai")).toHaveCount(CARDS); // every card is now AI-written
   await axe(page);
 
   // Next, Next, then "Back to your map" must close the reading in one click (owner's bug, 25 Nov)
@@ -60,7 +68,7 @@ test("guest reaches a complete dashboard and every screen passes axe", async ({ 
   await page.getByRole("button", { name: "Back to your map" }).click();
   await expect(page).not.toHaveURL(/#reading=/);
   await expect(page.locator(".page")).toHaveCount(0);
-  await expect(page.locator("article.card")).toHaveCount(12);
+  await expect(page.locator("article.card")).toHaveCount(CARDS);
   await expect(page.locator("div[inert]")).toHaveCount(0); // the map is usable again
   expect(ariaWarnings).toEqual([]);
 });
@@ -143,7 +151,7 @@ test("the Inspector survives the server forgetting the chart (owner's video, 13 
   await page.locator("#places").getByRole("option", { name: /Pune/ }).click();
   await page.getByRole("button", { name: "Reveal my chart" }).click();
   await expect(page).toHaveURL(/dashboard/, { timeout: 30_000 });
-  await expect(page.locator("article.card")).toHaveCount(12, { timeout: 30_000 });
+  await expect(page.locator("article.card")).toHaveCount(CARDS, { timeout: 30_000 });
 
   const mars = page.getByRole("button", { name: /^Mars in Capricorn/ });
   await mars.click();
@@ -247,7 +255,7 @@ test("a guest chart that expires while the page is open is re-created silently (
   await page.getByRole("button", { name: "Reveal my chart" }).click();
 
   await expect(page).toHaveURL(/dashboard/, { timeout: 30_000 });
-  await expect(page.locator("article.card")).toHaveCount(12, { timeout: 30_000 });
+  await expect(page.locator("article.card")).toHaveCount(CARDS, { timeout: 30_000 });
   await expect(page.getByText("Refreshing your chart")).toBeVisible({ timeout: 30_000 });
   // every card ends up ready from the new chart, none left in error
   await expect(page.getByRole("button", { name: "Try this card again" })).toHaveCount(0, { timeout: 30_000 });
@@ -297,7 +305,7 @@ test("a curated card can ask the AI again, and only that card is asked (D92)", a
   await ask.click();
   await expect(card.locator(".b-ai")).toBeVisible({ timeout: 30_000 });
   await expect(card.getByRole("button", { name: /Ask the AI/ })).toHaveCount(0);
-  await expect(page.locator("article.card .b-ai")).toHaveCount(12);
+  await expect(page.locator("article.card .b-ai")).toHaveCount(CARDS);
   expect(asked).toEqual(["identity"]);                                        // one card, not the whole dashboard
 });
 
@@ -332,7 +340,7 @@ test("no third party is contacted, and the map asks before it loads (D86)", asyn
   await page.locator("#place").fill("Pune");
   await page.locator("#places").getByRole("option", { name: /Pune/ }).click();
   await page.getByRole("button", { name: "Reveal my chart" }).click();
-  await expect(page.locator("article.card")).toHaveCount(12, { timeout: 30_000 });
+  await expect(page.locator("article.card")).toHaveCount(CARDS, { timeout: 30_000 });
   await page.waitForTimeout(500);
   expect(outside.slice(before)).toEqual([]); // the whole dashboard: our origin only
   expect(new Set(outside)).toEqual(new Set(["https://tile.openstreetmap.org"]));

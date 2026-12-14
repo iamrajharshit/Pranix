@@ -50,6 +50,9 @@ def _planets(module: str, m: Mapping[str, Any]) -> list[str]:
         return [m["purpose"]["atmakaraka"]]
     if module == "season":
         return [p["lord"] for p in (m["dasha"]["active_chain"] or [])[:2]]
+    if module == "aims" and m.get("aims"):  # the planets in the leading aim(s), at most four
+        a = m["aims"]
+        return [p for g in a["groups"] if g["aim"] in a["lead"] for p in g["planets"]][:4]
     if module == "deity" and m.get("ishta_devta"):
         return [m["ishta_devta"]["deciding_planet"]]
     if module in ("colors", "days"):

@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# aims-core@1 — the four aims of life (purusharthas) as house trines (D93). DRAFT until the owner
+# approves it in the review sheet; edit only with owner approval.
+id: aims-core
+version: 1
+status: DRAFT
+reviewed_by: null
+reviewed_at: null
+source_notes: "Classical grouping of the twelve houses into four trines, one per aim of life:
+  dharma 1-5-9, artha 2-6-10, kama 3-7-11, moksha 4-8-12. Pranix counts the nine grahas in each
+  trine (whole-sign D1 houses); the count is our heuristic and is disclosed."
+order: [dharma, artha, kama, moksha]
+houses:
+  dharma: [1, 5, 9]
+  artha: [2, 6, 10]
+  kama: [3, 7, 11]
+  moksha: [4, 8, 12]
+bodies: [Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu]

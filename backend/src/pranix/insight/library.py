@@ -13,7 +13,7 @@ from typing import Any
 
 import yaml
 
-FILES = ("signs", "nakshatras", "planets", "axis", "nature", "deities", "allies", "naming")
+FILES = ("signs", "nakshatras", "planets", "axis", "nature", "deities", "allies", "naming", "aims")
 # Deeper knowledge behind the readings (D80), drafted by Gemma and reviewed field by field by the owner.
 # Optional: a kind with no file yet simply has no entries.
 REVIEWED = ("nakshatra_deep", "sign_deep", "planet_deep")
@@ -68,6 +68,27 @@ class Library:
         except LibraryGap:
             return None
         return {k: str(v) for k, v in entry.items() if k != "status"}
+
+    def servable(self, *path: str) -> bool:
+        """True when every entry under `path` may be served here (all approved in production).
+        A card whose text is still a draft is not offered on the live site (D93)."""
+        node: Any = self.data
+        for p in path:
+            if not isinstance(node, Mapping) or p not in node:
+                return False
+            node = node[p]
+        ok = True
+
+        def walk(n: Any) -> None:
+            nonlocal ok
+            if isinstance(n, Mapping):
+                if "status" in n and not (n["status"] == "approved" or (self.allow_drafts and n["status"] == "draft")):
+                    ok = False
+                for v in n.values():
+                    walk(v)
+
+        walk(node)
+        return ok
 
     def raw(self, *path: str) -> Any:
         """Unversioned helper text (labels inside a reviewed file)."""

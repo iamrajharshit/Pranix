@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Curated card builders for the twelve dashboard modules (FR-INS-07, FR-DASH).
+"""Curated card builders for the dashboard modules (FR-INS-07, FR-DASH; sixteen planned, D93).
 
 Text comes only from library entries and engine facts; there are no numerals in any text
 (numbers on screen come from the Master JSON). Every card passes the same validators as
@@ -23,6 +23,7 @@ MODULES = (
     "motive",
     "season",
     "growth",
+    "aims",
     "deity",
     "colors",
     "days",
@@ -31,6 +32,9 @@ MODULES = (
 # their wording is AI-synthesised too, like the other seven. Selection never comes from the AI.
 RULE_SELECTED = frozenset({"birthstar", "nameletter", "deity", "colors", "days"})
 SYNTHESIS = frozenset(MODULES)
+# New cards (D93) are offered only once their library text may be served: drafts show in
+# development, and the live site gets the card when the owner approves the review sheet.
+GATED = {"aims": ("aims",)}
 PROMPT_VERSION = "library@1"
 ORDINAL = {1: "first", 2: "second", 3: "third", 4: "fourth"}
 Master = Mapping[str, Any]
@@ -319,6 +323,48 @@ def chakras(m: Master, lib: Library) -> dict[str, Any]:
 # ---------- Constellation III: your path ----------
 
 
+def aims(m: Master, lib: Library) -> dict[str, Any]:
+    """Four aims of life (D93): which house groups hold most of the planets."""
+    a = m.get("aims")
+    if a is None:
+        return unavailable("aims", "Four aims of life")
+    e = {g["aim"]: lib.get("aims", g["aim"]) for g in a["groups"]}
+    labels = lib.get("aims", "labels")
+    lead = [e[x] for x in a["lead"]]
+    names = [x["name"] for x in lead]
+    if a["label"] == "one":
+        head = f"{names[0]} leads your aims"
+    elif a["label"] == "shared":
+        head = f"{names[0]} and {names[1]} share the lead"
+    else:
+        head = "Your aims are in balance"
+    quiet = [e[g["aim"]] for g in a["groups"] if not g["planets"]]
+    detail = _join(
+        labels["about"],
+        *([x["lead"] for x in lead] if a["label"] != "spread" else [labels["spread"]]),
+        *[x["quiet"] for x in quiet],
+        labels["heuristic"],
+        labels["minute"] if a["minute_sensitive"] else "",
+    )
+    lead_planets = [p for g in a["groups"] if g["aim"] in a["lead"] for p in g["planets"]]
+    if a["label"] == "one":
+        summary = lead[0]["lead"]
+    else:
+        summary = _join(labels[a["label"]], lead[0]["lead"] if a["label"] == "shared" else "")
+    return _card(
+        "aims",
+        head,
+        summary,
+        detail,
+        [
+            _sec("strengths", [f"{x['name']}: {x['gloss']}" for x in lead][:3]),
+            _sec("try_this", [x["practice"] for x in (lead if a["label"] != "spread" else quiet or lead)][:3]),
+        ],
+        [f"{p.lower()}.house" for p in lead_planets][:3],
+        m,
+    )
+
+
 def motive(m: Master, lib: Library) -> dict[str, Any]:
     ak = m["purpose"]["atmakaraka"]
     if ak is None:
@@ -505,10 +551,16 @@ BUILDERS: dict[str, Callable[[Master, Library], dict[str, Any]]] = {
     "motive": motive,
     "season": season,
     "growth": growth,
+    "aims": aims,
     "deity": deity,
     "colors": colors,
     "days": days,
 }
+
+
+def offered(lib: Library) -> tuple[str, ...]:
+    """The modules this server serves: every card, minus new ones whose text is still a draft here."""
+    return tuple(mod for mod in MODULES if mod not in GATED or lib.servable(*GATED[mod]))
 
 
 def build(module: str, master: Master, lib: Library) -> dict[str, Any]:

@@ -8,13 +8,18 @@ export const GROUPS: Group[] = [
     cards: [{ id: "identity", label: "Who you are" }, { id: "birthstar", label: "Birth star" }, { id: "nameletter", label: "Naming syllable" }] },
   { id: "g2", numeral: "II", title: "Your nature", accent: "#6FD6C9", blurb: "The elements, body-mind tendencies and energy centres your chart leans towards.",
     cards: [{ id: "elements", label: "Elemental nature" }, { id: "doshas", label: "Body-mind tendencies" }, { id: "chakras", label: "Energy centres" }] },
-  { id: "g3", numeral: "III", title: "Your path", accent: "#A99CFF", blurb: "What drives you, the season of life you are in, and where you can grow.",
-    cards: [{ id: "motive", label: "Core motive" }, { id: "season", label: "Life season now" }, { id: "growth", label: "Growth edges" }] },
+  { id: "g3", numeral: "III", title: "Your path", accent: "#A99CFF", blurb: "What drives you, the season of life you are in, where you can grow and the aims of life your chart favours.",
+    cards: [{ id: "motive", label: "Core motive" }, { id: "season", label: "Life season now" }, { id: "growth", label: "Growth edges" }, { id: "aims", label: "Four aims of life" }] },
   { id: "g4", numeral: "IV", title: "Your allies", accent: "#F2A6C0", blurb: "Your deity, colours and days: traditional companions for reflection.",
     cards: [{ id: "deity", label: "Your deity" }, { id: "colors", label: "Power colours" }, { id: "days", label: "Power days" }] },
 ];
 
 export const ORDER = GROUPS.flatMap((g) => g.cards.map((c) => ({ ...c, group: g })));
+
+/** New cards (D93) are shown only when the server's plan includes them: a card whose library text
+ *  is still in review is not served on the live site, so it must not sit there as a skeleton. */
+export const NEW_CARDS = new Set(["aims"]);
+export const shownCard = (id: string, plan: string[]) => (plan.length ? plan.includes(id) : !NEW_CARDS.has(id));
 
 export const SECTION_TITLES: Record<string, string> = {
   strengths: "Strengths", watch_points: "Watch points", try_this: "Try this", about_star: "About the star",
@@ -35,6 +40,7 @@ export const HOW: Record<string, string> = {
   motive: "From your soul planet (Atmakaraka) and the Rahu-Ketu axis.",
   season: "From the Vimshottari Dasha periods running today.",
   growth: "From quieter energy centres, the Rahu axis and your soul planet's challenge.",
+  aims: "Each aim of life owns three houses (dharma, artha, kama, moksha). We count the planets in each group: our own heuristic, not a classical measure.",
   deity: "Jaimini method: soul planet, its navamsa sign, the twelfth sign from it, and the planet that decides it.",
   colors: "Traditional colours of the planets that guide your chart: rising-sign lord, Moon-sign lord and soul planet.",
   days: "The weekdays of the same guiding planets.",

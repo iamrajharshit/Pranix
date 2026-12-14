@@ -157,7 +157,10 @@ jobs:
             -d '{"place":{"lat":18.5204,"lon":73.8567},"local_datetime":"1984-12-08T00:20:00","birth_time_known":true}' \
             | tee /tmp/p.json | python3 -c "import json,sys; m=json.load(sys.stdin)['master']; print(m['d1']['lagna']['sign'], m['nakshatra']['name']); assert m['d1']['lagna']['sign']=='Leo'"
           pid=$(python3 -c "import json; print(json.load(open('/tmp/p.json'))['profile_id'])")
-          curl -fsN "localhost:8000/v1/profiles/$pid/insights" | tee /tmp/sse.txt | grep -c "^event: insight" | grep -qx 12
+          # D93: as many cards as this server serves (drafts count outside production)
+          served=$(curl -fs localhost:8000/version | python3 -c "import json,sys; print(len(json.load(sys.stdin)['modules']))")
+          curl -fsN "localhost:8000/v1/profiles/$pid/insights" | tee /tmp/sse.txt | grep -c "^event: insight" | grep -qx "$served"
+          echo "smoke: $served cards"
           grep "^event: done" /tmp/sse.txt
           curl -fs "localhost:8000/v1/profiles/$pid/dasha" | python3 -c "import json,sys; d=json.load(sys.stdin); assert len(d)==9; print('dasha', [p['lord'] for p in d])"
           curl -fs -o /tmp/card.png -w "card image %{http_code} %{content_type} %{size_download} bytes\n" "localhost:8000/v1/profiles/$pid/cards/birthstar.png"
