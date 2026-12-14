@@ -45,6 +45,10 @@ export interface Master {
     sacral: { planet: string; class: "dominant" | "balanced" | "low_activity" } | null;
   } | null;
   // D93: the tree tradition links with the birth star; both trees when the star changed that day.
+  // D93: Today: only the Dasha levels certain across the birth-time margin, the tara, the day's colour.
+  today?: { date: string; weekday: string; periods: { level: number; lord: string }[];
+    tara: { number: number; name: string; today_star: string } | null;
+    colour: { name: string; hex: string; planet: string } } | null;
   tree?: { nakshatra: string; name: string; regional: string; botanical: string; alternatives: { nakshatra: string; name: string; regional: string; botanical: string }[] } | null;
   aims?: { groups: { aim: Aim; houses: number[]; planets: string[] }[]; lead: Aim[]; label: "one" | "shared" | "spread"; minute_sensitive: boolean } | null;
   facts: Record<string, Fact>;

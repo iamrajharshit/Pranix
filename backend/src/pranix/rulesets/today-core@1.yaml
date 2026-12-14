@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# today-core@1 — the Today card (D93). DRAFT until the owner approves it in the review sheet.
+id: today-core
+version: 1
+status: DRAFT
+reviewed_by: null
+reviewed_at: null
+source_notes: "Tara bala: count from the birth star to today's Moon star (inclusive), take the
+  remainder by nine: 1 Janma, 2 Sampat, 3 Vipat, 4 Kshema, 5 Pratyak, 6 Sadhana, 7 Naidhana,
+  8 Mitra, 9 Parama Mitra. Today's Moon is taken at local noon at the birth place. Dasha levels
+  are shown only when they are the same across the birth time's margin (D93 measurement: sookshma
+  and prana almost never are, so the deepest level is pratyantar). The day's colour is the first
+  main colour of the weekday's planet (colors-core, days-core)."
+taras: [Janma, Sampat, Vipat, Kshema, Pratyak, Sadhana, Naidhana, Mitra, Parama Mitra]
+max_level: 3

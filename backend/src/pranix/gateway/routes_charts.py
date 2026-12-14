@@ -35,6 +35,7 @@ CARD_LOOK: dict[str, tuple[str, str]] = {
     "colors": ("Power colours", "#F2A6C0"),
     "days": ("Power days", "#F2A6C0"),
     "tree": ("Your sacred tree", "#F2A6C0"),
+    "today": ("Today", "#F4C566"),
 }
 
 

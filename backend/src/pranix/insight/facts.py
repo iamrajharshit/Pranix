@@ -190,6 +190,16 @@ def facts_for(module: str, m: Master) -> dict[str, Any]:
             "star_changed_that_day": bool(t["alternatives"]),
             "never_advice_to_use_a_plant": True,
         }
+    if module == "today":
+        t = m["today"]
+        return {
+            "weekday": t["weekday"],
+            "certain_periods": [p["lord"] for p in t["periods"]],
+            "todays_moon_star": t["tara"]["today_star"] if t["tara"] else None,
+            "tara_from_birth_star": t["tara"]["name"] if t["tara"] else None,
+            "colour_of_the_day": {"colour": t["colour"]["name"], "planet": t["colour"]["planet"]},
+            "never_a_forecast": True,
+        }
     if module == "colors":
         return _colors(m)
     if module == "days":

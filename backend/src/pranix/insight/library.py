@@ -13,7 +13,20 @@ from typing import Any
 
 import yaml
 
-FILES = ("signs", "nakshatras", "planets", "axis", "nature", "deities", "allies", "naming", "aims", "desire", "tree")
+FILES = (
+    "signs",
+    "nakshatras",
+    "planets",
+    "axis",
+    "nature",
+    "deities",
+    "allies",
+    "naming",
+    "aims",
+    "desire",
+    "tree",
+    "today",
+)
 # Deeper knowledge behind the readings (D80), drafted by Gemma and reviewed field by field by the owner.
 # Optional: a kind with no file yet simply has no entries.
 REVIEWED = ("nakshatra_deep", "sign_deep", "planet_deep")

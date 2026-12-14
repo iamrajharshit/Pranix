@@ -146,6 +146,38 @@ export default function CardVisual({ id, m, name }: { id: string; m: Master; nam
         </div>
       );
     }
+    case "today": {
+      const t = m.today;
+      if (!t) return null;
+      const lords = t.periods.map((p) => p.lord);
+      const label = `Today, ${t.weekday}: colour ${t.colour.name.toLowerCase()}`
+        + (lords.length ? `; periods ${lords.join(", ")}` : "") + (t.tara ? `; Moon in ${t.tara.today_star}` : "");
+      return (
+        <div role="img" aria-label={label} style={{ display: "flex", gap: 18, alignItems: "center", justifyContent: "center", width: "100%", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+            <span className="pulse" style={{ width: 34, height: 34, borderRadius: "50%", background: t.colour.hex, border: "1px solid rgba(255,255,255,.35)", boxShadow: `0 0 16px ${t.colour.hex}` }} />
+            <span style={{ fontSize: 12, color: "#fff", fontWeight: 600 }}>{t.weekday}</span>
+            <span style={{ fontSize: 11, color: "var(--text2)" }}>{t.colour.name}</span>
+          </div>
+          {lords.length > 0 && (
+            <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              {lords.map((l, i) => (
+                <span key={l + i} style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                  {i > 0 && <span style={{ color: "var(--muted)", fontSize: 12 }}>›</span>}
+                  <span title={l} style={{ padding: "3px 8px", borderRadius: 999, fontSize: 12, fontWeight: 600, color: "#14112A", background: PLANET_COLOR[l] }}>{ABBR[l]}</span>
+                </span>
+              ))}
+            </div>
+          )}
+          {t.tara && (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+              <span style={{ fontSize: 11, color: "var(--muted)" }}>Moon today</span>
+              <span style={{ fontSize: 13, color: "#fff", fontWeight: 600 }}>{t.tara.today_star}</span>
+            </div>
+          )}
+        </div>
+      );
+    }
     case "tree": {
       const t = m.tree;
       if (!t) return null;
