@@ -16,7 +16,7 @@ from fastapi import APIRouter, Header, Request, Response
 from fastapi.responses import JSONResponse
 
 from ..contracts.birth import BirthInputModel, PlaceById
-from ..ephemeris.master import BirthInput, compute, dasha_seed
+from ..ephemeris.master import BirthInput, compute, dasha_seed, today_basis
 from ..ephemeris.timeconv import MIN_YEAR, BirthTimeError
 from ..geo.tz import tz_at
 from .keys import chart_key, pepper
@@ -24,6 +24,7 @@ from .problems import ProblemError
 from .public import public_master
 from .ratelimit import enforce
 from .routes_geo import geo_index
+from .viewer import TZ_QUERY, for_view
 
 router = APIRouter(tags=["profiles"])
 log = structlog.get_logger()
@@ -69,6 +70,7 @@ def create_profile(
     request: Request,
     body: BirthInputModel,
     x_age_confirmed: Annotated[str | None, Header()] = None,
+    viewer: str | None = TZ_QUERY,
 ) -> JSONResponse:
     if x_age_confirmed != "true":
         raise ProblemError(412, "AGE_CONFIRMATION_REQUIRED", "Please confirm you are 18 or older first.")
@@ -85,15 +87,14 @@ def create_profile(
 
     inp = BirthInput(local, tz, lat, lon, body.birth_time_known, body.time_accuracy, body.disambiguation, body.ruleset)
     try:
-        # The Today card's day is the date at the birth place (D93); guest charts live a day at most.
-        master = compute(inp, datetime.now(UTC).date(), datetime.now(ZoneInfo(tz)).date())
+        master = compute(inp, datetime.now(UTC).date())
     except BirthTimeError as e:
         raise ProblemError(
             422, e.code, MESSAGES.get(e.code, "That birth time is not valid."), options=e.options or None
         ) from None
 
     key = chart_key(pepper(settings), inp)
-    item = request.app.state.guests.put(master, key, dasha_seed(inp))
+    item = request.app.state.guests.put(master, key, dasha_seed(inp), today_basis(inp))
     log.info(
         "profile.created",
         chart_key=key,
@@ -102,7 +103,11 @@ def create_profile(
         latency_ms=round((time.perf_counter() - started) * 1000, 1),
     )
     return JSONResponse(
-        {"profile_id": item.profile_id, "expires_at": item.expires_iso, "master": public_master(master)},
+        {
+            "profile_id": item.profile_id,
+            "expires_at": item.expires_iso,
+            "master": public_master(for_view(item, viewer)),
+        },
         status_code=201,
     )
 
@@ -112,11 +117,15 @@ def _expired() -> ProblemError:
 
 
 @router.get("/v1/profiles/{profile_id}")
-def get_profile(request: Request, profile_id: str) -> dict[str, Any]:
+def get_profile(request: Request, profile_id: str, viewer: str | None = TZ_QUERY) -> dict[str, Any]:
     item = request.app.state.guests.get(profile_id)
     if item is None:
         raise _expired()
-    return {"profile_id": item.profile_id, "expires_at": item.expires_iso, "master": public_master(item.master)}
+    return {
+        "profile_id": item.profile_id,
+        "expires_at": item.expires_iso,
+        "master": public_master(for_view(item, viewer)),
+    }
 
 
 @router.delete("/v1/profiles/{profile_id}", status_code=204)

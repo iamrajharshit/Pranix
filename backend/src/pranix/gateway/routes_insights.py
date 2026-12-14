@@ -20,6 +20,7 @@ from fastapi.responses import StreamingResponse
 from ..insight.cards import default_plan, offered
 from .problems import ProblemError
 from .ratelimit import enforce
+from .viewer import TZ_QUERY, for_view
 
 router = APIRouter(tags=["insights"])
 
@@ -35,6 +36,7 @@ def stream_insights(
     profile_id: str,
     modules: str | None = Query(default=None, max_length=200),
     locale: str = Query(default="en", pattern="^en$"),
+    viewer: str | None = TZ_QUERY,
 ) -> StreamingResponse:
     enforce(request.app.state.limits["insights"], request, request.app.state.settings.trust_proxy)
     item = request.app.state.guests.get(profile_id)
@@ -48,7 +50,7 @@ def stream_insights(
         raise ProblemError(422, "INVALID_REQUEST", "Some fields are missing or not valid: modules")
     plan = [m for m in served if m in wanted]
     service = request.app.state.insights
-    master = item.master
+    master = for_view(item, viewer)  # Today is the viewer's day (D93)
 
     return StreamingResponse(
         card_events(service.card, plan, master, profile_id, request.app.state.card_pool),

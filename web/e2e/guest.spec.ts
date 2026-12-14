@@ -250,7 +250,7 @@ test("a guest chart that expires while the page is open is re-created silently (
     first ??= id;
     return id === first ? route.fulfill(gone) : route.continue();
   });
-  await page.route(/\/v1\/profiles\/[^/?]+$/, (route) => {
+  await page.route(/\/v1\/profiles\/[^/?]+(\?.*)?$/, (route) => { // the GET carries ?tz= (D93)
     const id = new URL(route.request().url()).pathname.split("/")[3];
     return route.request().method() === "GET" && id === first ? route.fulfill(gone) : route.continue();
   });

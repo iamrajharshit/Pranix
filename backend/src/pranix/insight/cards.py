@@ -621,7 +621,10 @@ def today(m: Master, lib: Library) -> dict[str, Any]:
     deepest = lib.get("planets", lords[-1]) if lords else None
     colour = td["colour"]
     if lords:
-        within = f", within {' and '.join(lords[1:])}" if len(lords) > 1 else ""
+        inner = lords[1:]
+        within = (
+            f", moving through its {' and '.join(inner)} sub-period{'s' if len(inner) > 1 else ''}" if inner else ""
+        )
         period = f"You are in the {lords[0]} period{within}."
         about = _join(period, t["periods_partial"] if len(lords) < len(m["dasha"]["active_chain"] or []) else "")
     else:
@@ -635,8 +638,13 @@ def today(m: Master, lib: Library) -> dict[str, Any]:
     )
     star = f"Today's Moon is in {td['tara']['today_star']}." if td["tara"] else t["no_tara"]
     detail = _join(t["intro"], about, star, t["note"])
+    # A7: strength and edge from the deepest certain period; with none, the weekday's planet gives
+    # the day's quality, and the edge (which belongs to a period) is left out.
+    day_planet = lib.get("planets", colour["planet"])
     items = [
-        f"Strength to lean on: {deepest['gift'].lower()}" if deepest else "",
+        f"Strength to lean on: {deepest['gift'].lower()}"
+        if deepest
+        else f"{td['weekday']}'s quality: {day_planet['gift'].lower()}",
         f"Gentle edge to watch: {deepest['edge'].lower()}" if deepest else "",
         f"Wear or keep something {colour['name'].lower()} nearby",
     ]
@@ -645,7 +653,7 @@ def today(m: Master, lib: Library) -> dict[str, Any]:
         head[:60],
         summary[:280],
         detail,
-        [_sec("today", items), _sec("reflect", [tara["reflect"]] if tara else [])],
+        [_sec("today", items), _sec("reflect", [tara["reflect"] if tara else t["no_tara_reflect"]])],
         # Period chips only: a "Moon in <birth star>" chip beside today's Moon star reads as a contradiction.
         ["dasha.maha", "dasha.antar"],
         m,

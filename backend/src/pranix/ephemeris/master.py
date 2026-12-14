@@ -79,15 +79,32 @@ def _as_of_instant(as_of: date) -> datetime:
     return datetime.combine(as_of, time(0, 0, 0), tzinfo=UTC)
 
 
-def compute(inp: BirthInput, as_of: date, today: date | None = None) -> dict[str, Any]:
-    """`today` is the Today card's day (D93), normally the date at the birth place; it defaults
-    to `as_of` so tests and fixtures stay deterministic."""
+def compute(inp: BirthInput, as_of: date, today: date | None = None, tz: str | None = None) -> dict[str, Any]:
+    """`today` and `tz` are the Today card's day and zone (D93): the viewer's, when known. They
+    default to `as_of` and the birth place so tests and fixtures stay deterministic. The gateway
+    rebuilds the block for each view from `today_basis` (review sheet A2)."""
     inp = inp.canonical()
     rs = load_ruleset(inp.ruleset)
     mode = swe.init()
+    out = _known(rs, inp, as_of, mode) if inp.birth_time_known else _unknown(rs, inp, as_of, mode)
+    out["today"] = today_card.today(rs, today_basis(inp), today or as_of, tz or inp.tz)
+    return out
+
+
+def today_basis(inp: BirthInput) -> today_card.Basis:
+    """D93: the birth-side inputs of the Today card. Known time: the birth time's own margin
+    (exact two minutes, and so on); unknown time: the whole birth day, with its noon."""
+    inp = inp.canonical()
+    swe.init()
     if inp.birth_time_known:
-        return _known(rs, inp, as_of, mode, today or as_of)
-    return _unknown(rs, inp, as_of, mode, today or as_of)
+        snap = _snap(inp, inp.local_datetime)
+        w = window_minutes(inp)
+        ends = [_snap_utc(inp, snap.utc - timedelta(minutes=w)), snap, _snap_utc(inp, snap.utc + timedelta(minutes=w))]
+    else:
+        a, b = _day_ends(inp, inp.local_datetime.date())
+        ends = [a, _noon(inp, a, b), b]
+    stars = {angles.nakshatra_index(_body(e, "Moon").longitude) for e in ends}
+    return today_card.Basis(tuple(_seed(e) for e in ends), stars.pop() if len(stars) == 1 else None, inp.tz)
 
 
 def _seed(snap: _Snapshot) -> tuple[float, Fraction]:
@@ -183,14 +200,6 @@ def _minute_sensitive(rs: Ruleset, inp: BirthInput, snap: _Snapshot) -> list[dic
     return out
 
 
-def _today_known(rs: Ruleset, inp: BirthInput, snap: _Snapshot, day: date) -> dict[str, Any]:
-    """D93: the Today card with the birth time's own margin (exact two minutes, and so on)."""
-    w = window_minutes(inp)
-    ends = [_snap_utc(inp, snap.utc - timedelta(minutes=w)), snap, _snap_utc(inp, snap.utc + timedelta(minutes=w))]
-    stars = {angles.nakshatra_index(_body(e, "Moon").longitude) for e in ends}
-    return today_card.today(rs, [_seed(e) for e in ends], day, inp.tz, stars.pop() if len(stars) == 1 else None)
-
-
 def _noon(inp: BirthInput, start: _Snapshot, end: _Snapshot) -> _Snapshot:
     """Unknown time: local noon, as always. On the few days when noon itself was skipped or came
     twice (the US 'day of two noons', 18 Nov 1883) the middle of the real day is used instead."""
@@ -229,7 +238,7 @@ def _identity(rs: Ruleset, moon: swe.Body, sun: swe.Body, lagna: float | None) -
     }
 
 
-def _known(rs: Ruleset, inp: BirthInput, as_of: date, mode: str, today: date) -> dict[str, Any]:
+def _known(rs: Ruleset, inp: BirthInput, as_of: date, mode: str) -> dict[str, Any]:
     snap = _snap(inp, inp.local_datetime)
     moon, sun = _body(snap, "Moon"), _body(snap, "Sun")
     ak = charts.atmakaraka(snap.bodies)
@@ -269,13 +278,12 @@ def _known(rs: Ruleset, inp: BirthInput, as_of: date, mode: str, today: date) ->
         "aims": four_aims,
         "desire": desire.desire(rs, d1["planets"], True),  # D93: opt-in card, style never a score
         "tree": allies.sacred_tree(angles.nakshatra_index(moon.longitude)),  # D93
-        "today": _today_known(rs, inp, snap, today),  # D93: only what is certain across the margin
     }
     m["facts"] = facts.build(m)
     return m
 
 
-def _unknown(rs: Ruleset, inp: BirthInput, as_of: date, mode: str, today: date) -> dict[str, Any]:
+def _unknown(rs: Ruleset, inp: BirthInput, as_of: date, mode: str) -> dict[str, Any]:
     day = inp.local_datetime.date()
     a, b = _day_ends(inp, day)
     noon = _noon(inp, a, b)
@@ -359,7 +367,6 @@ def _unknown(rs: Ruleset, inp: BirthInput, as_of: date, mode: str, today: date) 
         "aims": None,  # needs houses, so a birth time (D56)
         "desire": desire.desire(rs, planets, False),  # only the facets that are certain all day
         "tree": allies.sacred_tree(na, nb),  # both trees when the star changes during the day (D56)
-        "today": today_card.today(rs, [_seed(a), _seed(noon), _seed(b)], today, inp.tz, na if na == nb else None),
     }
     m["facts"] = facts.build(m)
     return m
