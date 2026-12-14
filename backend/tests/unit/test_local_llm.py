@@ -172,9 +172,8 @@ def test_cli_check_and_bench_with_the_fake_provider(
     assert main(["llm", "check"]) == 0
     assert main(["llm", "bench", "--rounds", "1"]) == 0
     out = capsys.readouterr().out
-    assert (
-        "fake-1" in out and "25/25" in out
-    )  # twelve cards twice, minus the time-only ones, plus Four aims and Desire twice (D93)
+    # twelve cards twice, minus the time-only ones, plus Four aims, and Desire and the tree twice (D93)
+    assert "fake-1" in out and "27/27" in out
     monkeypatch.setenv("PRANIX_LLM_FAKE", "down")
     assert main(["llm", "check"]) == 1
 

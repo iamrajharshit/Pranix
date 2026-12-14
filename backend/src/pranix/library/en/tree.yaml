@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# DRAFT library for the Your sacred tree card (D93), waiting for the owner's review sheet.
+# Never a medicinal use, never advice to eat or use any part of a plant.
+text:
+  status: draft
+  intro: "Tradition pairs each birth star with a tree, and many towns plant all of them together in a star garden (nakshatra van)."
+  both: "Your birth star changed during that day, so tradition would point to either of these trees."
+  note: "This is a traditional association to enjoy, not advice to use any part of a plant."
+  practice:
+    - "Notice it when you pass one, and watch how it changes through the year"
+    - "Spend a quiet moment in its shade"
+    - "Plant one, if you have the space, as a living reminder"
