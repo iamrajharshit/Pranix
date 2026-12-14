@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# DRAFT library for the Your sacred tree card (D93), waiting for the owner's review sheet.
+# APPROVED library for the Your sacred tree card (D93): owner review sheet, 14 Dec 2026, all rows accepted.
 # Never a medicinal use, never advice to eat or use any part of a plant.
 text:
-  status: draft
+  status: approved
   intro: "Tradition pairs each birth star with a tree, and many towns plant all of them together in a star garden (nakshatra van)."
   both: "Your birth star changed during that day, so tradition would point to either of these trees."
   note: "This is a traditional association to enjoy, not advice to use any part of a plant."
