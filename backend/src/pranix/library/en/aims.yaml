@@ -1,36 +1,35 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# DRAFT library for the Four aims of life card (D93), waiting for the owner's review sheet.
-# Production serves approved entries only, so the card stays hidden on the live site until then.
+# APPROVED library for the Four aims of life card (D93): owner review sheet, 14 Dec 2026, all rows accepted.
 dharma:
-  status: draft
+  status: approved
   name: Dharma
   gloss: "purpose and right action"
   lead: "Dharma is strong in your chart: purpose, learning and a sense of what is right shape your choices."
   quiet: "Dharma has no planets of its own here, so purpose may grow through the other aims rather than on its own."
   practice: "Name one value you want your week to serve"
 artha:
-  status: draft
+  status: approved
   name: Artha
   gloss: "work, resources and security"
   lead: "Artha is strong in your chart: steady work, useful skills and building security matter to you."
   quiet: "Artha has no planets of its own here, so security may come through purpose, people or inner work."
   practice: "Give one practical goal a regular place in your week"
 kama:
-  status: draft
+  status: approved
   name: Kama
   gloss: "desire, connection and enjoyment"
   lead: "Kama is strong in your chart: people, shared goals and the joy of wanting things fully move you."
   quiet: "Kama has no planets of its own here, so enjoyment may follow from purpose or steady effort."
   practice: "Make room for one thing you do purely for joy"
 moksha:
-  status: draft
+  status: approved
   name: Moksha
   gloss: "inner freedom and letting go"
   lead: "Moksha is strong in your chart: reflection, inner freedom and letting go call to you."
   quiet: "Moksha has no planets of its own here, so stillness may need a deliberate place in your days."
   practice: "Keep a quiet time with no goal at all"
 labels:
-  status: draft
+  status: approved
   one: "One aim of life draws most of your planets."
   shared: "Two aims of life share most of your planets."
   spread: "Your planets spread evenly across the aims of life."

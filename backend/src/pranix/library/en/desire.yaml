@@ -1,35 +1,35 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# DRAFT library for the Desire and creativity card (D93), waiting for the owner's review sheet.
+# APPROVED library for the Desire and creativity card (D93): owner review sheet, 14 Dec 2026, all rows accepted.
 # Style, never a score: no gender, no orientation, no partner predictions, nothing explicit.
 text:
-  status: draft
+  status: approved
   headline: "How desire and creativity move in you"
   intro: "In tradition, desire (kama) is one of the four aims of a full life, and the same energy feeds creativity."
   note: "This describes tendencies for reflection, not a measure of anyone and not a prediction."
 draws:
-  Fire: {status: draft, title: "What draws you", line: "You are drawn to warmth, confidence and people who light things up."}
-  Earth: {status: draft, title: "What draws you", line: "You are drawn to steadiness, beauty you can touch and care shown in practical ways."}
-  Air: {status: draft, title: "What draws you", line: "You are drawn to wit, conversation and a real meeting of minds."}
-  Water: {status: draft, title: "What draws you", line: "You are drawn to depth, tenderness and emotional closeness."}
+  Fire: {status: approved, title: "What draws you", line: "You are drawn to warmth, confidence and people who light things up."}
+  Earth: {status: approved, title: "What draws you", line: "You are drawn to steadiness, beauty you can touch and care shown in practical ways."}
+  Air: {status: approved, title: "What draws you", line: "You are drawn to wit, conversation and a real meeting of minds."}
+  Water: {status: approved, title: "What draws you", line: "You are drawn to depth, tenderness and emotional closeness."}
 pursues:
-  Fire: {status: draft, title: "How you pursue", line: "You move toward what you want directly and with enthusiasm."}
-  Earth: {status: draft, title: "How you pursue", line: "You are slow to start, then steady and loyal once you commit."}
-  Air: {status: draft, title: "How you pursue", line: "You reach out through words, ideas and playful exchange."}
-  Water: {status: draft, title: "How you pursue", line: "You move by feeling, and trust needs to come first."}
+  Fire: {status: approved, title: "How you pursue", line: "You move toward what you want directly and with enthusiasm."}
+  Earth: {status: approved, title: "How you pursue", line: "You are slow to start, then steady and loyal once you commit."}
+  Air: {status: approved, title: "How you pursue", line: "You reach out through words, ideas and playful exchange."}
+  Water: {status: approved, title: "How you pursue", line: "You move by feeling, and trust needs to come first."}
 feels:
-  Fire: {status: draft, title: "How you feel it", line: "Your feelings flare brightly and need room to move."}
-  Earth: {status: draft, title: "How you feel it", line: "Your feelings settle slowly and then run steady."}
-  Air: {status: draft, title: "How you feel it", line: "You understand your feelings best by talking them through."}
-  Water: {status: draft, title: "How you feel it", line: "Your feelings run deep and need safety before they show."}
+  Fire: {status: approved, title: "How you feel it", line: "Your feelings flare brightly and need room to move."}
+  Earth: {status: approved, title: "How you feel it", line: "Your feelings settle slowly and then run steady."}
+  Air: {status: approved, title: "How you feel it", line: "You understand your feelings best by talking them through."}
+  Water: {status: approved, title: "How you feel it", line: "Your feelings run deep and need safety before they show."}
 where:
-  status: draft
+  status: approved
   title: "Where it seeks expression"
   "3": "Through creativity, play and expressing yourself."
   "7": "Through partnership and one-to-one closeness."
   "11": "Through friendship, community and shared dreams."
   none: "Quietly, in private more than on display."
 tending:
-  status: draft
+  status: approved
   dominant: "This energy flows easily; creative play keeps it joyful."
   balanced: "This energy is steady; time for beauty and pleasure keeps it alive."
   low_activity: "This energy may be shy; gentle creative play, dance or time near water can invite it."

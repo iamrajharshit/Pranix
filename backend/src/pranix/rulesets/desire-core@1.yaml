@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# desire-core@1 — inputs for the Desire and creativity card (D93). DRAFT until the owner approves
-# it in the review sheet; edit only with owner approval.
+# desire-core@1 — inputs for the Desire and creativity card (D93). APPROVED by the owner
+# (14 Dec 2026, review sheet); edit only with owner approval.
 id: desire-core
 version: 1
-status: DRAFT
-reviewed_by: null
-reviewed_at: null
+status: STANDARD
+reviewed_by: owner
+reviewed_at: '2026-12-14'
 source_notes: "Style, never a score. Venus (karaka of kama) for what draws you and for the sacral
   centre on this card only (owner, 14 Dec 2026; the chakra table keeps Jupiter, D39); Mars for how
   you pursue; the Moon for how you feel it; the kama houses 3, 7 and 11 for where it seeks
