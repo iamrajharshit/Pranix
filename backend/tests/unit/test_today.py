@@ -10,8 +10,8 @@ import pytest
 import yaml
 
 from pranix.ephemeris import today as today_card
-from pranix.ephemeris.master import BirthInput, compute
-from pranix.ephemeris.ruleset import load_table
+from pranix.ephemeris.master import BirthInput, compute, today_basis
+from pranix.ephemeris.ruleset import load_ruleset, load_table
 from pranix.insight import cards
 from pranix.insight.library import Library
 from pranix.insight.validators import check_card, check_text
@@ -54,6 +54,33 @@ def test_unknown_time_gives_the_colour_and_only_what_is_certain() -> None:
     assert t["periods"] == [] and t["tara"] is None and t["colour"]["planet"] == "Mars"
 
 
+def test_fallbacks_when_neither_periods_nor_tara_are_certain() -> None:
+    """Review sheet A7 and D: the headline drops its label, the strength comes from the weekday's
+    planet with no edge, and the reflect question does not need the tara."""
+    c = cards.build("today", _m(birth_time_known=False), DEV)
+    assert c["headline"] == "Today, Tuesday"
+    assert c["sections"][0]["items"] == ["Tuesday's quality: courage", "Wear or keep something red nearby"]
+    assert c["sections"][1] == {"kind": "reflect", "items": ["What would make today feel well spent?"]}
+
+
+@pytest.mark.parametrize(("steps", "number"), [(0, 1), (2, 3), (8, 9), (9, 1), (17, 9), (18, 1), (26, 9)])
+def test_tara_counts_inclusive_and_a_zero_remainder_is_the_ninth(steps: int, number: int) -> None:
+    """Review sheet A4: count = steps + 1; ((count - 1) mod 9) + 1. The 9th, 18th and 27th stars
+    are Parama Mitra, the 10th and 19th start again at Janma."""
+    for birth in (0, 5, 26):
+        assert today_card.tara(birth, (birth + steps) % 27) == number
+
+
+def test_the_viewers_zone_sets_the_day_and_noon() -> None:
+    basis = today_basis(SAMPLE)
+    rs = load_ruleset()
+    east = today_card.today(rs, basis, DAY, "Pacific/Kiritimati")
+    assert east["date"] == "2026-12-15" and east["weekday"] == "Tuesday"
+    # Same date, far-apart zones: noon is a day apart in UTC, so the Moon may have moved on a star.
+    west = today_card.today(rs, basis, DAY, "Pacific/Pago_Pago")
+    assert west["colour"] == east["colour"] and west["periods"] == east["periods"]
+
+
 def test_tara_names_and_weekday_colours() -> None:
     names = load_table(today_card.TODAY).data["taras"]
     assert len(names) == 9 and names[0] == "Janma" and names[8] == "Parama Mitra"
@@ -78,8 +105,13 @@ def test_card_passes_the_guardrails(kw: dict) -> None:
 def test_card_text_for_the_sample() -> None:
     c = cards.build("today", _m(), DEV)
     assert c["headline"] == "Today, Tuesday: a day to go gently"
-    assert c["summary"].startswith("You are in the Jupiter period, within Venus and Mercury.")
-    assert "not a forecast" in c["detail"] and "Vipat" not in c["headline"] + c["summary"] + c["detail"]
+    assert c["summary"].startswith("You are in the Jupiter period, moving through its Venus and Mercury sub-periods.")
+    one = cards.build("today", _m(time_accuracy="approx_30m"), DEV)
+    assert one["summary"].startswith("You are in the Jupiter period, moving through its Venus sub-period.")
+    assert "not a forecast" in c["detail"]
+    shown = " ".join([c["headline"], c["summary"], c["detail"], *(i for s in c["sections"] for i in s["items"])])
+    assert not any(n in shown for n in load_table(today_card.TODAY).data["taras"])  # A5: never the names
+    assert "can wait" not in (files("pranix") / "library" / "en" / "today.yaml").read_text()  # A8: never avoid
 
 
 def test_every_library_line_passes_the_guardrails() -> None:

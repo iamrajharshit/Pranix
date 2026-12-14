@@ -707,7 +707,9 @@ export interface operations {
     };
     create_profile_v1_profiles_post: {
         parameters: {
-            query?: never;
+            query?: {
+                tz?: string | null;
+            };
             header?: {
                 "x-age-confirmed"?: string | null;
             };
@@ -742,7 +744,9 @@ export interface operations {
     };
     get_profile_v1_profiles__profile_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                tz?: string | null;
+            };
             header?: never;
             path: {
                 profile_id: string;
@@ -804,7 +808,9 @@ export interface operations {
     };
     card_image_v1_profiles__profile_id__cards__module_id__png_get: {
         parameters: {
-            query?: never;
+            query?: {
+                tz?: string | null;
+            };
             header?: never;
             path: {
                 profile_id: string;
@@ -875,6 +881,7 @@ export interface operations {
             query?: {
                 modules?: string | null;
                 locale?: string;
+                tz?: string | null;
             };
             header?: never;
             path: {

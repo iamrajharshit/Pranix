@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# DRAFT library for the Today card (D93), waiting for the owner's review sheet.
+# DRAFT library for the Today card (D93), v2 after the review of Review_sheet_today_v1.
 # Tara bala names come from tradition; three of them sound alarming (Vipat, Pratyak, Naidhana),
 # so the card shows only the gentle label and line below. Never a prediction, never "a bad day".
 text:
@@ -8,14 +8,15 @@ text:
   periods_partial: "Only the periods that are certain for your birth time are shown; the smaller ones move too quickly to name."
   no_periods: "Your periods are not certain from the birth details given, so they are left out today."
   no_tara: "Your birth star is not certain from the birth details given, so today's Moon is not counted from it."
+  no_tara_reflect: "What would make today feel well spent?"
   note: "This is a tradition to reflect with, not a forecast. Any day is a good day for kindness and care."
 taras:
   Janma: {status: draft, label: "A home day", line: "Today's Moon returns to your birth star's group: a day to come back to yourself.", reflect: "What helps you feel most like yourself?"}
-  Sampat: {status: draft, label: "A day of plenty", line: "A day tradition links with gathering and building: good for steady, useful work.", reflect: "What would you like to grow a little today?"}
+  Sampat: {status: draft, label: "A day of plenty", line: "Tradition calls this a day of plenty: good for gathering, building and steady, useful work.", reflect: "What would you like to grow a little today?"}
   Vipat: {status: draft, label: "A day to go gently", line: "A day to slow down, check details twice and keep plans simple.", reflect: "Where could you give yourself more time today?"}
   Kshema: {status: draft, label: "A day of well-being", line: "A day tradition links with comfort and care: good for rest and looking after things.", reflect: "What small thing would make you feel cared for?"}
   Pratyak: {status: draft, label: "A day for patience", line: "Small things may need more patience today; steady effort carries you through.", reflect: "Where can patience serve you better than speed?"}
-  Sadhana: {status: draft, label: "A day for practice", line: "A day tradition links with effort that pays off: good for practice and finishing tasks.", reflect: "What practice would you like to keep up today?"}
-  Naidhana: {status: draft, label: "A quiet day", line: "A day for quiet, simple tasks and early rest; big new starts can wait.", reflect: "What could you set down to make today lighter?"}
+  Sadhana: {status: draft, label: "A day for practice", line: "Effort is well placed today: a good day for practice and for finishing tasks.", reflect: "What practice would you like to keep up today?"}
+  Naidhana: {status: draft, label: "A quiet day", line: "A day for quiet, simple tasks, wrapping up what is already underway, and early rest.", reflect: "What could you set down to make today lighter?"}
   Mitra: {status: draft, label: "A friendly day", line: "A day tradition links with friendship: good for reaching out and helping.", reflect: "Who would be glad to hear from you today?"}
-  Parama Mitra: {status: draft, label: "A day of close support", line: "A day tradition links with close friends and support: good for asking and offering help.", reflect: "Whose support could you welcome today?"}
+  Parama Mitra: {status: draft, label: "A day of close support", line: "A day for close friends and support, for asking for help and for offering it.", reflect: "Whose support could you welcome today?"}

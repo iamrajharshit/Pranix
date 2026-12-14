@@ -5,14 +5,17 @@
   same across the birth time's margin (exact: two minutes either side; unknown time: the whole
   day). Each minute of birth time moves every Dasha date by about three and a half days, so
   sookshma and prana are almost never certain (D93).
-- Tara: today's Moon star counted from the birth star, in nine (tara bala). Needs a certain birth
-  star; today's Moon is taken at local noon at the birth place.
+- Tara: today's Moon star counted from the birth star, in nines (tara bala). Needs a certain birth
+  star. Today's Moon is taken at local noon in the viewer's time zone.
 - Colour: the first main colour of the weekday's planet (approved colour and weekday tables).
+
+The day and time zone are the viewer's, chosen when the card is viewed (review sheet A2), so the
+birth-side inputs are kept apart as a `Basis` and the card is rebuilt for each view.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 from fractions import Fraction
 from typing import Any
@@ -26,31 +29,44 @@ TODAY = "today-core@1"
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
 
+@dataclass(frozen=True)
+class Basis:
+    """Birth-side inputs: (Moon longitude, birth instant) at the ends and middle of the birth
+    time's margin, the birth star when it is the same across it, and the birth place's zone
+    (the fallback when the viewer's zone is not known). Never sent to the browser."""
+
+    seeds: tuple[tuple[float, Fraction], ...]
+    birth_star: int | None
+    birth_tz: str
+
+
+def tara(birth_star: int, star_now: int) -> int:
+    """1 to 9. Count from the birth star to today's star, inclusive, then the remainder by nine,
+    where a remainder of zero is the ninth (Parama Mitra): ((count - 1) mod 9) + 1."""
+    count = (star_now - birth_star) % 27 + 1
+    return (count - 1) % 9 + 1
+
+
 def local_noon_utc(day: date, tz: str) -> datetime:
     return datetime.combine(day, time(12, 0), tzinfo=ZoneInfo(tz)).astimezone(UTC)
 
 
-def today(
-    rs: Ruleset, seeds: Sequence[tuple[float, Fraction]], day: date, tz: str, birth_star: int | None
-) -> dict[str, Any]:
-    """`seeds` = (Moon longitude, birth instant) at each end of the birth time's margin (and its
-    middle); a Dasha level is shown only when every seed agrees on it."""
+def today(rs: Ruleset, basis: Basis, day: date, tz: str) -> dict[str, Any]:
     t = load_table(TODAY).data
     noon = local_noon_utc(day, tz)
     at = dasha.instant(noon)
-    chains = [dasha.active_chain(rs, moon, birth, at, t["max_level"]) for moon, birth in seeds]
+    chains = [dasha.active_chain(rs, moon, birth, at, t["max_level"]) for moon, birth in basis.seeds]
     periods: list[dict[str, Any]] = []
     for level in range(t["max_level"]):
-        lords = {c[level].lord for c in chains if len(c) > level}
-        if len(lords) != 1 or any(len(c) <= level for c in chains):
-            break
+        if any(len(c) <= level for c in chains) or len({c[level].lord for c in chains}) != 1:
+            break  # not the same across the margin: stop here (certain-only, D56)
         periods.append({"level": level + 1, "lord": chains[0][level].lord})
     moon_now = next(b for b in swe.bodies(julian_day_ut(noon)) if b.id == "Moon").longitude
     star_now = angles.nakshatra_index(moon_now)
-    tara = None
-    if birth_star is not None:
-        n = (star_now - birth_star) % 27 % 9  # 0 = Janma (the birth star itself)
-        tara = {"number": n + 1, "name": t["taras"][n], "today_star": rs.nakshatras[star_now].name}
+    tr = None
+    if basis.birth_star is not None:
+        n = tara(basis.birth_star, star_now)
+        tr = {"number": n, "name": t["taras"][n - 1], "today_star": rs.nakshatras[star_now].name}
     weekday = WEEKDAYS[day.weekday()]
     planet = next(p for p, d in load_table("days-core@1").data["weekday"].items() if d == weekday)
     colours = load_table("colors-core@1").data
@@ -59,6 +75,6 @@ def today(
         "date": day.isoformat(),
         "weekday": weekday,
         "periods": periods,
-        "tara": tara,
+        "tara": tr,
         "colour": {"name": colour, "hex": colours["hex"][colour], "planet": planet},
     }

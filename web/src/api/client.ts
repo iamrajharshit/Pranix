@@ -8,6 +8,14 @@ export class ApiError extends Error {
   get code(): string { return this.problem?.code ?? (this.status === 0 ? "NETWORK" : `HTTP_${this.status}`); }
 }
 
+/** The viewer's IANA time zone, so the Today card is the viewer's day (D93, review sheet A2).
+ *  Sent as ?tz= because EventSource and image URLs cannot carry headers. Empty when unknown:
+ *  the server then uses the birth place's zone. */
+export function viewerTz(): string {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone ?? ""; } catch { return ""; }
+}
+export const tzQuery = (sep: "?" | "&" = "?"): string => { const z = viewerTz(); return z ? `${sep}tz=${encodeURIComponent(z)}` : ""; };
+
 const TIMEOUT_MS = 8000; // after this the loader becomes the waking time-wheel (HOST-05)
 
 async function call<T>(path: string, init: RequestInit = {}, timeout = TIMEOUT_MS): Promise<T> {
@@ -44,8 +52,8 @@ export const api = {
   places: (q: string, signal?: AbortSignal) => call<Place[]>(`/v1/places?q=${encodeURIComponent(q)}&limit=8`, { signal }),
   nearest: (lat: number, lon: number) => call<Nearest>(`/v1/places/nearest?lat=${lat}&lon=${lon}`),
   createProfile: (body: BirthRequest) =>
-    call<Profile>("/v1/profiles", { method: "POST", body: JSON.stringify(body), headers: { "x-age-confirmed": "true" } }),
-  getProfile: (id: string) => call<Profile>(`/v1/profiles/${encodeURIComponent(id)}`),
+    call<Profile>(`/v1/profiles${tzQuery()}`, { method: "POST", body: JSON.stringify(body), headers: { "x-age-confirmed": "true" } }),
+  getProfile: (id: string) => call<Profile>(`/v1/profiles/${encodeURIComponent(id)}${tzQuery()}`),
   deleteProfile: (id: string) => call<void>(`/v1/profiles/${encodeURIComponent(id)}`, { method: "DELETE" }),
   dasha: (id: string, path?: string, cycle?: number) => {
     const q = new URLSearchParams();
@@ -54,5 +62,5 @@ export const api = {
     const qs = q.toString();
     return call<DashaPeriod[]>(`/v1/profiles/${encodeURIComponent(id)}/dasha${qs ? `?${qs}` : ""}`);
   },
-  cardImageUrl: (id: string, module: string) => `/v1/profiles/${encodeURIComponent(id)}/cards/${module}.png`,
+  cardImageUrl: (id: string, module: string) => `/v1/profiles/${encodeURIComponent(id)}/cards/${module}.png${tzQuery()}`,
 };
