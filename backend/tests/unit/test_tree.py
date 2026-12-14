@@ -50,5 +50,5 @@ def test_unknown_time_when_the_star_changes_gives_both_trees() -> None:
     assert c["headline"] == "Your sacred trees" and len(c["sections"][0]["items"]) == 2
 
 
-def test_drafts_keep_the_card_off_the_live_site() -> None:
-    assert "tree" in cards.offered(DEV) and "tree" not in cards.offered(PROD)
+def test_the_approved_card_is_served_on_the_live_site() -> None:
+    assert "tree" in cards.offered(DEV) and "tree" in cards.offered(PROD)  # owner approved, 14 Dec 2026

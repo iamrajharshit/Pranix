@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # tree-core@1 — the tree tradition links with each birth star (nakshatra vriksha), for the Your
-# sacred tree card (D93). DRAFT until the owner approves it in the review sheet.
+# sacred tree card (D93). APPROVED by the owner (14 Dec 2026, review sheet); edit only with owner approval.
 # Order = nakshatra number. Primary list: the common North Indian / Maharashtra nakshatra-van list
 # (esamskriti.com); `variant` = what the Sringeri nakshatra-vana list (Wikipedia) gives instead.
 # The card names the tree only: never a medicinal use, never advice to eat or use any plant.
 id: tree-core
 version: 1
-status: DRAFT
-reviewed_by: null
-reviewed_at: null
+status: STANDARD
+reviewed_by: owner
+reviewed_at: '2026-12-14'
 source_notes: "Lists differ between regions; see `variant` on seven stars. Ashwini uses Adulsa, not the strychnine tree of the Sringeri list."
 trees:
   - {nakshatra: Ashwini, name: Malabar nut, regional: Adulsa, botanical: Justicia adhatoda, variant: "Strychnine tree (Strychnos nux-vomica)"}
