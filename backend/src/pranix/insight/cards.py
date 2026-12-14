@@ -27,7 +27,6 @@ MODULES = (
     "deity",
     "colors",
     "days",
-    "seed",
 )
 # The engine's rules choose what these cards show (star, syllables, deity, colours, days); since D80
 # their wording is AI-synthesised too, like the other seven. Selection never comes from the AI.
@@ -35,7 +34,7 @@ RULE_SELECTED = frozenset({"birthstar", "nameletter", "deity", "colors", "days"}
 SYNTHESIS = frozenset(MODULES)
 # New cards (D93) are offered only once their library text may be served: drafts show in
 # development, and the live site gets the card when the owner approves the review sheet.
-GATED = {"aims": ("aims",), "seed": ("seed",)}
+GATED = {"aims": ("aims",)}
 PROMPT_VERSION = "library@1"
 ORDINAL = {1: "first", 2: "second", 3: "third", 4: "fourth"}
 Master = Mapping[str, Any]
@@ -542,33 +541,6 @@ def days(m: Master, lib: Library) -> dict[str, Any]:
     )
 
 
-def seed(m: Master, lib: Library) -> dict[str, Any]:
-    """Your seed sound (D93): the seed mantra of the deity card's deciding planet."""
-    s = m.get("seed_sound")
-    if s is None:
-        return unavailable("seed", "Your seed sound")
-    t = lib.get("seed", "text")
-    tone = lib.get("seed", "tone", s["planet"])["line"]
-    return _card(
-        "seed",
-        f"Your seed sound: {s['seed_latin']}",
-        _join(f"Your sound comes from {_planet(s['planet'])}, {t['link']}", tone),
-        _join(
-            t["intro"],
-            f"Yours comes from {_planet(s['planet'])}, {t['link']}",
-            tone,
-            t["note"],
-            t["minute"] if s["time_sensitive"] else "",
-        ),
-        [
-            _sec("tradition", [s["deva"], s["latin"]]),
-            _sec("practice", list(t["practice"])[:3]),
-        ],
-        ["deity.planet"],
-        m,
-    )
-
-
 BUILDERS: dict[str, Callable[[Master, Library], dict[str, Any]]] = {
     "identity": identity,
     "birthstar": birthstar,
@@ -583,7 +555,6 @@ BUILDERS: dict[str, Callable[[Master, Library], dict[str, Any]]] = {
     "deity": deity,
     "colors": colors,
     "days": days,
-    "seed": seed,
 }
 
 

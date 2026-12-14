@@ -34,7 +34,6 @@ CARD_LOOK: dict[str, tuple[str, str]] = {
     "deity": ("Your deity", "#F2A6C0"),
     "colors": ("Power colours", "#F2A6C0"),
     "days": ("Power days", "#F2A6C0"),
-    "seed": ("Your seed sound", "#F2A6C0"),
 }
 
 

@@ -10,15 +10,15 @@ export const GROUPS: Group[] = [
     cards: [{ id: "elements", label: "Elemental nature" }, { id: "doshas", label: "Body-mind tendencies" }, { id: "chakras", label: "Energy centres" }] },
   { id: "g3", numeral: "III", title: "Your path", accent: "#A99CFF", blurb: "What drives you, the season of life you are in, where you can grow and the aims of life your chart favours.",
     cards: [{ id: "motive", label: "Core motive" }, { id: "season", label: "Life season now" }, { id: "growth", label: "Growth edges" }, { id: "aims", label: "Four aims of life" }] },
-  { id: "g4", numeral: "IV", title: "Your allies", accent: "#F2A6C0", blurb: "Your deity, colours, days and seed sound: traditional companions for reflection.",
-    cards: [{ id: "deity", label: "Your deity" }, { id: "colors", label: "Power colours" }, { id: "days", label: "Power days" }, { id: "seed", label: "Your seed sound" }] },
+  { id: "g4", numeral: "IV", title: "Your allies", accent: "#F2A6C0", blurb: "Your deity, colours and days: traditional companions for reflection.",
+    cards: [{ id: "deity", label: "Your deity" }, { id: "colors", label: "Power colours" }, { id: "days", label: "Power days" }] },
 ];
 
 export const ORDER = GROUPS.flatMap((g) => g.cards.map((c) => ({ ...c, group: g })));
 
 /** New cards (D93) are shown only when the server's plan includes them: a card whose library text
  *  is still in review is not served on the live site, so it must not sit there as a skeleton. */
-export const NEW_CARDS = new Set(["aims", "seed"]);
+export const NEW_CARDS = new Set(["aims"]);
 export const shownCard = (id: string, plan: string[]) => (plan.length ? plan.includes(id) : !NEW_CARDS.has(id));
 
 export const SECTION_TITLES: Record<string, string> = {
@@ -44,7 +44,6 @@ export const HOW: Record<string, string> = {
   deity: "Jaimini method: soul planet, its navamsa sign, the twelfth sign from it, and the planet that decides it.",
   colors: "Traditional colours of the planets that guide your chart: rising-sign lord, Moon-sign lord and soul planet.",
   days: "The weekdays of the same guiding planets.",
-  seed: "The traditional seed (beej) mantra of the planet that points to your deity.",
 };
 
 export const PLANET_COLOR: Record<string, string> = {

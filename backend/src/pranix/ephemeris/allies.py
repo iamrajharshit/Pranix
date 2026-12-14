@@ -7,7 +7,6 @@ All deterministic from the chart; no LLM.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Any
 
 from . import angles
@@ -18,7 +17,6 @@ from .swe import Body
 ISHTA = "ishta-core@1"
 COLORS = "colors-core@1"
 DAYS = "days-core@1"
-SEED = "seed-core@1"  # D93: Your seed sound, DRAFT until the owner approves it
 NAMING = "naming-core@1"
 
 
@@ -152,13 +150,3 @@ def naming(moon_lon: float, with_pada: bool) -> dict[str, Any]:
     out["variant"] = NAMING
     out["alternatives"] = []
     return out
-
-
-def seed_sound(ishta: Mapping[str, Any] | None) -> dict[str, Any] | None:
-    """D93: the seed (beej) mantra of the deity card's deciding planet, so the allies tell one story.
-    Follows the deity: no birth time means no deity (D9 needed), so no seed sound either."""
-    if not ishta:
-        return None
-    planet = ishta["deciding_planet"]
-    m = load_table(SEED).data["mantras"][planet]
-    return {"planet": planet, **dict(m), "time_sensitive": bool(ishta["time_sensitive"])}
