@@ -55,9 +55,11 @@ export const HOW: Record<string, string> = {
   tree: "The tree tradition links with your birth star (nakshatra vriksha). Regional lists differ a little; ours follows a common North Indian list.",
 };
 
+/** Royal jewel tones (owner, 15 Dec 2026): kesar, pearl, ruby, emerald, topaz gold, rose quartz,
+ *  sapphire, amethyst; the same shades as the colour table (colors-core@1 hex). Draw with gem.ts. */
 export const PLANET_COLOR: Record<string, string> = {
-  Sun: "#F4A300", Moon: "#F5F3EC", Mars: "#D93A3A", Mercury: "#2FA866", Jupiter: "#F5D33B", Venus: "#F2A6C0",
-  Saturn: "#4B5BA8", Rahu: "#8B7CF6", Ketu: "#A99CFF",
+  Sun: "#D9902E", Moon: "#EDE6D6", Mars: "#B92540", Mercury: "#1F7A5A", Jupiter: "#D4AF45", Venus: "#D48FA8",
+  Saturn: "#325AC0", Rahu: "#7448B8", Ketu: "#8C7BC4",
 };
 export const ELEMENT_COLOR: Record<string, string> = { Fire: "#F4A300", Earth: "#B7905B", Air: "#9CCBF0", Water: "#6FD6C9", Ether: "#C9C0FF" };
 export const DOSHA_COLOR: Record<string, string> = { Vata: "#9CCBF0", Pitta: "#F4A300", Kapha: "#6FD6C9" };

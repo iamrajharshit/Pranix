@@ -32,7 +32,7 @@ def test_exact_time_shows_three_certain_levels_and_the_tara() -> None:
     assert [p["lord"] for p in t["periods"]] == ["Jupiter", "Venus", "Mercury"]
     # Rohini (birth) to Shatabhisha (today) counts to the third tara.
     assert t["tara"] == {"number": 3, "name": "Vipat", "today_star": "Shatabhisha"}
-    assert t["colour"] == {"name": "Red", "hex": "#D93A3A", "planet": "Mars"}
+    assert t["colour"] == {"name": "Red", "hex": "#B92540", "planet": "Mars"}
 
 
 def test_never_deeper_than_pratyantar_and_matches_the_main_chain() -> None:

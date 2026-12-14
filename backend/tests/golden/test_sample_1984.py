@@ -75,7 +75,8 @@ def test_allies(master: dict) -> None:
     assert d["working"]["karakamsa"] == "Gemini" and d["working"]["twelfth"] == "Taurus"
     assert d["time_sensitive"] is True  # another time on the same day gives a different deity
     assert [s["name"] for s in master["colors"]["swatches"]] == ["Saffron", "White", "Black"]
-    assert [s["hex"] for s in master["colors"]["swatches"]] == ["#F4A300", "#F5F3EC", "#121212"]
+    # Royal jewel tones (owner, 15 Dec 2026): kesar, pearl, onyx. The names above are unchanged.
+    assert [s["hex"] for s in master["colors"]["swatches"]] == ["#D9902E", "#EDE6D6", "#2A2833"]
     assert [x["weekday"] for x in master["days"]["items"]] == ["Sunday", "Friday", "Saturday"]
     n = master["naming"]
     assert (n["nakshatra"], n["pada"], n["syllables"][1]["latin"], n["syllables"][1]["deva"]) == (

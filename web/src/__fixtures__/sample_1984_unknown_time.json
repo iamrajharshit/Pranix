@@ -48,7 +48,7 @@
     "swatches": [
       {
         "dark": false,
-        "hex": "#F5F3EC",
+        "hex": "#EDE6D6",
         "kind": "main",
         "name": "White",
         "planets": [
@@ -60,7 +60,7 @@
       },
       {
         "dark": false,
-        "hex": "#D93A3A",
+        "hex": "#B92540",
         "kind": "main",
         "name": "Red",
         "planets": [
@@ -72,7 +72,7 @@
       },
       {
         "dark": true,
-        "hex": "#121212",
+        "hex": "#2A2833",
         "kind": "main",
         "name": "Black",
         "planets": [
@@ -511,7 +511,7 @@
   },
   "today": {
     "colour": {
-      "hex": "#121212",
+      "hex": "#2A2833",
       "name": "Black",
       "planet": "Saturn"
     },

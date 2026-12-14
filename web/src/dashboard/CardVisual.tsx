@@ -3,6 +3,7 @@
 import { begins, type Master } from "../api/types";
 import { DeitySymbol, StarGlyph } from "../components/Art";
 import { DOSHA_COLOR, ELEMENT_COLOR, PLANET_COLOR } from "./config";
+import { gem, gemBar } from "./gem";
 
 const WEEK = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const AIM_NAME: Record<string, string> = { dharma: "Dharma", artha: "Artha", kama: "Kama", moksha: "Moksha" };
@@ -32,8 +33,8 @@ export default function CardVisual({ id, m, name }: { id: string; m: Master; nam
         <div style={{ display: "flex", gap: 14, alignItems: "flex-end", justifyContent: "center", width: "100%" }}>
           {trio.map(([k, v, s]) => (
             <div key={k} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, minWidth: 78 }}>
-              <span className="pulse" style={{ width: s, height: s, borderRadius: "50%", background: v ? (k === "Sun" ? "#F4A300" : k === "Moon" ? "#F5F3EC" : "#F4C566") : "transparent",
-                border: v ? "none" : "1px dashed #B8B3D6", boxShadow: v ? "0 0 18px rgba(244,197,102,.5)" : "none" }} />
+              <span className="pulse" style={v ? gem(k === "Sun" ? PLANET_COLOR.Sun : k === "Moon" ? PLANET_COLOR.Moon : "#C9A24A", s)
+                : { width: s, height: s, borderRadius: "50%", background: "transparent", border: "1px dashed #B8B3D6" }} />
               <span style={{ fontSize: 12, color: "var(--muted)" }}>{k}</span>
               <span style={{ fontSize: 13, color: "#fff", fontWeight: 600 }}>{v ?? "needs time"}</span>
             </div>
@@ -155,7 +156,7 @@ export default function CardVisual({ id, m, name }: { id: string; m: Master; nam
       return (
         <div role="img" aria-label={label} style={{ display: "flex", gap: 18, alignItems: "center", justifyContent: "center", width: "100%", flexWrap: "wrap" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-            <span className="pulse" style={{ width: 34, height: 34, borderRadius: "50%", background: t.colour.hex, border: "1px solid rgba(255,255,255,.35)", boxShadow: `0 0 16px ${t.colour.hex}` }} />
+            <span className="pulse" style={gem(t.colour.hex, 34)} />
             <span style={{ fontSize: 12, color: "#fff", fontWeight: 600 }}>{t.weekday}</span>
             <span style={{ fontSize: 11, color: "var(--text2)" }}>{t.colour.name}</span>
           </div>
@@ -164,7 +165,7 @@ export default function CardVisual({ id, m, name }: { id: string; m: Master; nam
               {lords.map((l, i) => (
                 <span key={l + i} style={{ display: "flex", alignItems: "center", gap: 4 }}>
                   {i > 0 && <span style={{ color: "var(--muted)", fontSize: 12 }}>›</span>}
-                  <span title={l} style={{ padding: "3px 8px", borderRadius: 999, fontSize: 12, fontWeight: 600, color: "#14112A", background: PLANET_COLOR[l] }}>{ABBR[l]}</span>
+                  <span title={l} style={{ padding: "3px 8px", borderRadius: 999, fontSize: 12, fontWeight: 600, border: "1px solid rgba(214,182,110,.6)", ...gemBar(PLANET_COLOR[l]) }}>{ABBR[l]}</span>
                 </span>
               ))}
             </div>
@@ -215,7 +216,7 @@ export default function CardVisual({ id, m, name }: { id: string; m: Master; nam
                 <span style={{ display: "flex", flexWrap: "wrap", gap: 4, minHeight: 18 }}>
                   {g.planets.length ? g.planets.map((p) => (
                     <span key={p} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 11, color: "#E2DEF7" }}>
-                      <span style={{ width: 7, height: 7, borderRadius: "50%", background: PLANET_COLOR[p] }} />{ABBR[p]}
+                      <span style={gem(PLANET_COLOR[p], 9, false)} />{ABBR[p]}
                     </span>)) : <span style={{ fontSize: 11, color: "var(--faint)" }}>quiet</span>}
                 </span>
               </div>
@@ -230,7 +231,7 @@ export default function CardVisual({ id, m, name }: { id: string; m: Master; nam
         <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
           {m.colors.swatches.map((w) => (
             <div key={w.name} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-              <span style={{ width: 52, height: 52, borderRadius: "50%", background: w.hex, boxShadow: w.dark ? "none" : `0 0 18px ${w.hex}88`, border: w.dark ? "2px solid #D5D0EE" : "none" }} />
+              <span style={gem(w.hex, 52)} />
               <span style={{ fontSize: 13, color: "#fff", fontWeight: 600 }}>{w.name}</span>
               <span style={{ fontSize: 11, color: "var(--muted)" }}>{w.planets.join(", ")}</span>
             </div>

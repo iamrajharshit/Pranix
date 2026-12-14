@@ -8,6 +8,7 @@ import { api, ApiError } from "../api/client";
 import { begins, type DashaPeriod } from "../api/types";
 import { ABBR, shortDate, span } from "../lib/format";
 import { PLANET_COLOR } from "./config";
+import { gemBar } from "./gem";
 
 const LEVEL = ["", "Mahadasha", "Antardasha", "Pratyantar", "Sookshma", "Prana"];
 
@@ -113,7 +114,12 @@ export default function DashaTimeline({ profileId, onExpired }: { profileId: str
         </div>
       )}
       <div className="lifebar" role="img" aria-label={`Life periods from ${top[0].lord} to ${top[8].lord}; now in ${chain[0] ?? "none"}`}>
-        {top.map((p) => <span key={p.path} title={`${p.lord}: ${p.from_birth ? "from birth" : shortDate(begins(p))} to ${shortDate(p.end)}`} style={{ width: `${((new Date(p.end).getTime() - new Date(begins(p)).getTime()) / (end - start)) * 100}%`, background: PLANET_COLOR[p.lord] }}>{ABBR[p.lord]}</span>)}
+        {top.map((p) => {
+          const pct = ((new Date(p.end).getTime() - new Date(begins(p)).getTime()) / (end - start)) * 100;
+          // Narrow periods (under 8% of the bar) keep their colour but drop the label on phones,
+          // where they are about 20px wide; the list below names every period.
+          return <span key={p.path} className={pct < 8 ? "slim" : undefined} title={`${p.lord}: ${p.from_birth ? "from birth" : shortDate(begins(p))} to ${shortDate(p.end)}`} style={{ width: `${pct}%`, ...gemBar(PLANET_COLOR[p.lord]) }}>{ABBR[p.lord]}</span>;
+        })}
         <span className="nowmark" style={{ left: `${nowPct}%` }} aria-hidden="true" />
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--faint)" }}><span>{top[0].from_birth ? "" : shortDate(begins(top[0]))}</span><span>Now: {shortDate(new Date().toISOString())}</span><span>{shortDate(top[8].end)}</span></div>
