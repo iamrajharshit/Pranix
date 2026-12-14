@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# today-core@1 — the Today card (D93). DRAFT until the owner approves it in the review sheet.
+# today-core@1 — the Today card (D93). APPROVED by the owner (15 Dec 2026, review sheets v1 to v3);
+# edit only with owner approval.
 id: today-core
 version: 1
-status: DRAFT
-reviewed_by: null
-reviewed_at: null
+status: STANDARD
+reviewed_by: owner
+reviewed_at: '2026-12-15'
 source_notes: "Tara bala: count from the birth star to today's Moon star (inclusive), take the
   remainder by nine: 1 Janma, 2 Sampat, 3 Vipat, 4 Kshema, 5 Pratyak, 6 Sadhana, 7 Naidhana,
   8 Mitra, 9 Parama Mitra. Today's Moon is taken at local noon at the birth place. Dasha levels
