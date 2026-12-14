@@ -43,7 +43,8 @@ def test_unknown_birth_time_keeps_only_the_certain_facets() -> None:
 
 def test_opt_in_and_review_gate() -> None:
     assert "desire" in cards.offered(DEV) and "desire" not in cards.default_plan(DEV)
-    assert "desire" not in cards.offered(PROD)  # drafts until the owner approves the review sheet
+    assert "desire" in cards.offered(PROD)  # owner approved the review sheet (14 Dec 2026)
+    assert "desire" not in cards.default_plan(PROD)  # still opt-in on the live site
 
 
 @pytest.mark.parametrize("text", ["Your sexual energy is strong", "a lustful nature", "Erotic dreams"])

@@ -74,7 +74,7 @@ def test_card_reads_cleanly_and_points_at_the_leading_planets() -> None:
     assert f["leading"] == ["artha"] and f["aims"]["kama"]["houses"] == ["third", "seventh", "eleventh"]
 
 
-def test_drafts_keep_the_card_off_the_live_site() -> None:
+def test_the_approved_card_is_served_on_the_live_site() -> None:
     assert "aims" in cards.offered(DEV)
-    assert "aims" not in cards.offered(PROD)  # until the owner approves the review sheet (D93)
-    assert len(cards.offered(PROD)) == 12
+    assert "aims" in cards.offered(PROD)  # owner approved the review sheet (14 Dec 2026)
+    assert len(cards.offered(PROD)) == 14  # twelve + Four aims + Desire and creativity (opt-in)
