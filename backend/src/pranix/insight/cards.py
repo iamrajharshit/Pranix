@@ -624,7 +624,9 @@ def _periods_line(lords: list[str]) -> str:
     if lords[2] == antar:  # the pratyantar opens the sub-period: its first stretch
         return f"{head}, near the start of {sub} sub-period."
     if antar == maha:
-        return f"{head}, moving through {sub} and its {lords[2]} sub-periods."
+        return f"{head}, moving through {sub} and {lords[2]} sub-periods."
+    # All different, and A > B > A (the smaller period's planet is the main period's): one list
+    # with two different planets reads fine.
     return f"{head}, moving through its {antar} and {lords[2]} sub-periods."
 
 
