@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Insight stream (FR-DASH-06, FR-DASH-19): plan -> insight* -> done. Events for another chart are
 // dropped; a dropped stream reconnects once after two seconds, asking only for missing modules.
+import { tzQuery } from "./client";
 import type { InsightCard } from "./types";
 
 export interface StreamHandlers {
@@ -18,7 +19,7 @@ export function streamInsights(profileId: string, h: StreamHandlers, modules?: s
   const got = new Set<string>();
 
   const open = (only?: string[]) => {
-    const q = only && only.length ? `?modules=${only.join(",")}` : "";
+    const q = (only && only.length ? `?modules=${only.join(",")}` : "") + tzQuery(only && only.length ? "&" : "?");
     es = new EventSource(`/v1/profiles/${encodeURIComponent(profileId)}/insights${q}`);
     es.addEventListener("plan", (e) => {
       const d = JSON.parse((e as MessageEvent).data) as { modules: string[]; chart_ref: string };

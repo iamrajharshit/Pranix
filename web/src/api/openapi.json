@@ -1452,6 +1452,24 @@
         "operationId": "create_profile_v1_profiles_post",
         "parameters": [
           {
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "pattern": "^[A-Za-z][A-Za-z0-9_+\\-/]*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tz"
+            }
+          },
+          {
             "in": "header",
             "name": "x-age-confirmed",
             "required": false,
@@ -1549,6 +1567,24 @@
               "title": "Profile Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "pattern": "^[A-Za-z][A-Za-z0-9_+\\-/]*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tz"
+            }
           }
         ],
         "responses": {
@@ -1601,6 +1637,24 @@
             "schema": {
               "title": "Module Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "pattern": "^[A-Za-z][A-Za-z0-9_+\\-/]*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tz"
             }
           }
         ],
@@ -1752,6 +1806,24 @@
               "pattern": "^en$",
               "title": "Locale",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "pattern": "^[A-Za-z][A-Za-z0-9_+\\-/]*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tz"
             }
           }
         ],

@@ -610,6 +610,24 @@ def tree(m: Master, lib: Library) -> dict[str, Any]:
     )
 
 
+def _periods_line(lords: list[str]) -> str:
+    """D8 (review sheet v3). Every period opens with its own planet's sub-period, so a planet often
+    repeats down the levels (about one chart in three on a given day); say so in words, never
+    "Venus and Venus"."""
+    head = f"You are in the {lords[0]} period"
+    if len(lords) == 1:
+        return f"{head}."
+    maha, antar = lords[0], lords[1]
+    sub = f"its own {antar}" if antar == maha else f"its {antar}"
+    if len(lords) == 2:
+        return f"{head}, moving through {sub} sub-period."
+    if lords[2] == antar:  # the pratyantar opens the sub-period: its first stretch
+        return f"{head}, near the start of {sub} sub-period."
+    if antar == maha:
+        return f"{head}, moving through {sub} and its {lords[2]} sub-periods."
+    return f"{head}, moving through its {antar} and {lords[2]} sub-periods."
+
+
 def today(m: Master, lib: Library) -> dict[str, Any]:
     """Today (D93): the certain periods, today's Moon from the birth star (tara), the day's colour.
     The colour is always known, so the card is never unavailable; missing parts say why."""
@@ -621,8 +639,7 @@ def today(m: Master, lib: Library) -> dict[str, Any]:
     deepest = lib.get("planets", lords[-1]) if lords else None
     colour = td["colour"]
     if lords:
-        within = f", within {' and '.join(lords[1:])}" if len(lords) > 1 else ""
-        period = f"You are in the {lords[0]} period{within}."
+        period = _periods_line(lords)
         about = _join(period, t["periods_partial"] if len(lords) < len(m["dasha"]["active_chain"] or []) else "")
     else:
         period, about = "", t["no_periods"]
@@ -635,8 +652,13 @@ def today(m: Master, lib: Library) -> dict[str, Any]:
     )
     star = f"Today's Moon is in {td['tara']['today_star']}." if td["tara"] else t["no_tara"]
     detail = _join(t["intro"], about, star, t["note"])
+    # A7: strength and edge from the deepest certain period; with none, the weekday's planet gives
+    # the day's quality, and the edge (which belongs to a period) is left out.
+    day_planet = lib.get("planets", colour["planet"])
     items = [
-        f"Strength to lean on: {deepest['gift'].lower()}" if deepest else "",
+        f"Strength to lean on: {deepest['gift'].lower()}"
+        if deepest
+        else f"{td['weekday']}'s quality: {day_planet['gift'].lower()}",
         f"Gentle edge to watch: {deepest['edge'].lower()}" if deepest else "",
         f"Wear or keep something {colour['name'].lower()} nearby",
     ]
@@ -645,7 +667,7 @@ def today(m: Master, lib: Library) -> dict[str, Any]:
         head[:60],
         summary[:280],
         detail,
-        [_sec("today", items), _sec("reflect", [tara["reflect"]] if tara else [])],
+        [_sec("today", items), _sec("reflect", [tara["reflect"] if tara else t["no_tara_reflect"]])],
         # Period chips only: a "Moon in <birth star>" chip beside today's Moon star reads as a contradiction.
         ["dasha.maha", "dasha.antar"],
         m,

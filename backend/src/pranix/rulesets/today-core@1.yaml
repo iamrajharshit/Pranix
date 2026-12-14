@@ -12,4 +12,15 @@ source_notes: "Tara bala: count from the birth star to today's Moon star (inclus
   and prana almost never are, so the deepest level is pratyantar). The day's colour is the first
   main colour of the weekday's planet (colors-core, days-core)."
 taras: [Janma, Sampat, Vipat, Kshema, Pratyak, Sadhana, Naidhana, Mitra, Parama Mitra]
+# What the AI is told instead of the name (review sheet A5): the theme of each reviewed label.
+themes:
+  Janma: coming back to yourself
+  Sampat: plenty
+  Vipat: going gently
+  Kshema: well-being
+  Pratyak: patience
+  Sadhana: practice
+  Naidhana: quiet
+  Mitra: friendship
+  Parama Mitra: close support
 max_level: 3

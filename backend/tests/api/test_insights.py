@@ -79,3 +79,28 @@ def test_insights_rate_limit() -> None:
         pid = client.post("/v1/profiles", json=BODY, headers=AGE).json()["profile_id"]
         assert client.get(f"/v1/profiles/{pid}/insights").status_code == 200
         assert client.get(f"/v1/profiles/{pid}/insights").status_code == 429
+
+
+def _today_in(zone: str) -> set[str]:
+    from datetime import UTC, datetime, timedelta
+    from zoneinfo import ZoneInfo
+
+    now = datetime.now(UTC)  # a request can straddle midnight: accept the day on either side of it
+    return {(now + d).astimezone(ZoneInfo(zone)).date().isoformat() for d in (timedelta(0), timedelta(seconds=5))}
+
+
+def test_today_is_the_viewers_day_in_their_zone(c: TestClient) -> None:
+    """Review sheet A2: the Today card follows where the viewer is now, rebuilt on every view."""
+    east = c.post("/v1/profiles?tz=Pacific/Kiritimati", json=BODY, headers=AGE).json()  # UTC+14
+    pid = east["profile_id"]
+    assert east["master"]["today"]["date"] in _today_in("Pacific/Kiritimati")
+    west = c.get(f"/v1/profiles/{pid}?tz=Pacific/Pago_Pago").json()["master"]["today"]  # UTC-11: always a day earlier
+    assert west["date"] in _today_in("Pacific/Pago_Pago") and west["date"] != east["master"]["today"]["date"]
+    # No zone, or one we don't know: the birth place's day (Asia/Kolkata).
+    for q in ("", "?tz=Mars/Olympus_Mons"):
+        assert c.get(f"/v1/profiles/{pid}{q}").json()["master"]["today"]["date"] in _today_in("Asia/Kolkata")
+    assert c.get(f"/v1/profiles/{pid}?tz=../etc/passwd").status_code == 422
+    # The card itself uses the same day: its headline names that zone's weekday.
+    r = c.get(f"/v1/profiles/{pid}/insights?modules=today&tz=Pacific/Pago_Pago")
+    card = next(d for n, _, d in events(r.text) if n == "insight")
+    assert card["headline"].startswith(f"Today, {west['weekday']}")

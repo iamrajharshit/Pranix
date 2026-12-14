@@ -11,6 +11,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from ..ephemeris.ruleset import load_table
+from ..ephemeris.today import TODAY
+
 Master = Mapping[str, Any]
 ORD = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth",
        "eleventh", "twelfth")  # fmt: skip
@@ -147,6 +150,10 @@ def _aims(m: Master) -> dict[str, Any]:
     }
 
 
+def _tara_theme(name: str) -> str:
+    return str(load_table(TODAY).data["themes"][name])
+
+
 def facts_for(module: str, m: Master) -> dict[str, Any]:
     if module == "identity":
         return _identity(m)
@@ -192,11 +199,18 @@ def facts_for(module: str, m: Master) -> dict[str, Any]:
         }
     if module == "today":
         t = m["today"]
+        tone = _tara_theme(t["tara"]["name"]) if t["tara"] else None
         return {
             "weekday": t["weekday"],
-            "certain_periods": [p["lord"] for p in t["periods"]],
+            # Named levels, not a bare list: a planet often repeats (each period opens with its own
+            # planet's sub-period), and a list invites "Venus and Venus" (review sheet v3, D8).
+            "certain_periods": dict(
+                zip(("period", "sub_period", "smaller_sub_period"), (p["lord"] for p in t["periods"]), strict=False)
+            ),
+            "same_planet_at_two_levels_is_normal": "each period opens with its own planet's sub-period",
             "todays_moon_star": t["tara"]["today_star"] if t["tara"] else None,
-            "tara_from_birth_star": t["tara"]["name"] if t["tara"] else None,
+            # A5: the AI gets the reviewed gentle label, never the traditional name.
+            "tone_of_the_day": tone,
             "colour_of_the_day": {"colour": t["colour"]["name"], "planet": t["colour"]["planet"]},
             "never_a_forecast": True,
         }

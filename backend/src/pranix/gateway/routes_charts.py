@@ -16,6 +16,7 @@ from ..insight.cards import OPT_IN, offered
 from .guest_store import GuestChart
 from .problems import ProblemError
 from .ratelimit import enforce
+from .viewer import TZ_QUERY, for_view
 
 router = APIRouter(tags=["charts"])
 
@@ -74,7 +75,7 @@ def dasha_periods(
 
 
 @router.get("/v1/profiles/{profile_id}/cards/{module_id}.png")
-def card_image(request: Request, profile_id: str, module_id: str) -> Response:
+def card_image(request: Request, profile_id: str, module_id: str, viewer: str | None = TZ_QUERY) -> Response:
     enforce(request.app.state.limits["images"], request, request.app.state.settings.trust_proxy)
     if module_id not in offered(request.app.state.library) or module_id in OPT_IN:  # never an image (D93)
         raise ProblemError(404, "CARD_NOT_AVAILABLE", "That card is not available as an image.")
@@ -86,10 +87,10 @@ def card_image(request: Request, profile_id: str, module_id: str) -> Response:
             msg += f" Missing here: {why}."
         raise ProblemError(503, "SERVICE_NOT_READY", msg, retry_after=60)
     item = _chart(request, profile_id)
-    card = request.app.state.insights.cached_card(module_id, item.master)
+    m = for_view(item, viewer)  # Today is the viewer's day (D93)
+    card = request.app.state.insights.cached_card(module_id, m)
     if card["state"] != "ready":
         raise ProblemError(404, "CARD_NOT_AVAILABLE", "This card cannot be saved as an image.")
-    m = item.master
     label, accent = CARD_LOOK[module_id]
     star = m["nakshatra"]["name"] if module_id == "birthstar" and m["nakshatra"] else None
     deity = m["ishta_devta"]["main"].split(" ")[0] if module_id == "deity" and m["ishta_devta"] else None
