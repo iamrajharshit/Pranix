@@ -27,7 +27,7 @@ export default function Loader({ draft, done, onFinish }: { draft: Draft; done: 
     ["Placing the planets", "Nine planets on the sidereal zodiac (Lahiri)"],
     ["Casting your charts", unknown ? "Signs and stars that held all day; charts need a birth time" : "Your D1 birth chart and D9 navamsa"],
     ["Unfolding your timeline", unknown ? "Checking whether your life periods depend on the hour" : "Vimshottari Dasha from the Moon at your birth"],
-    ["Weaving insights", "Twelve cards start arriving on your dashboard"],
+    ["Weaving insights", "Your cards start arriving on your dashboard"],
   ];
   return (
     <div style={{ minHeight: "100vh", background: "radial-gradient(900px 600px at 50% 30%,rgba(139,124,246,.22),transparent 60%),#0A0A1E" }}>

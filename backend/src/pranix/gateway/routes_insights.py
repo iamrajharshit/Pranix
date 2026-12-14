@@ -17,7 +17,7 @@ from typing import Any
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import StreamingResponse
 
-from ..insight.cards import MODULES
+from ..insight.cards import offered
 from .problems import ProblemError
 from .ratelimit import enforce
 
@@ -40,11 +40,12 @@ def stream_insights(
     item = request.app.state.guests.get(profile_id)
     if item is None:
         raise ProblemError(410, "CHART_EXPIRED", "This chart is no longer held on the server. It will be recalculated.")
-    wanted = [m for m in (modules.split(",") if modules else MODULES) if m]
-    unknown = [m for m in wanted if m not in MODULES]
+    served = offered(request.app.state.library)  # D93: a card with draft text is not served here
+    wanted = [m for m in (modules.split(",") if modules else served) if m]
+    unknown = [m for m in wanted if m not in served]
     if unknown:
         raise ProblemError(422, "INVALID_REQUEST", "Some fields are missing or not valid: modules")
-    plan = [m for m in MODULES if m in wanted]
+    plan = [m for m in served if m in wanted]
     service = request.app.state.insights
     master = item.master
 

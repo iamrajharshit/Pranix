@@ -73,8 +73,13 @@ def test_master_invariants(dt: datetime, lat: float, lon_: float, known: bool) -
         if not known:
             assert t["kind"] not in ("house", "lagna") and t["chart"] == "none"
     lib = Library(allow_drafts=False)  # production: approved entries only (FR-LIB-03)
-    for module in cards.MODULES:  # no chart can make any card break a guardrail or miss its text
+    for module in cards.offered(lib):  # no chart can make any card break a guardrail or miss its text
         c = cards.build(module, m, lib)
+        check_card(c, m["facts"])
+        assert c["state"] != "error", module
+    dev = Library(allow_drafts=True)  # cards still in review (D93) are fuzzed with their drafts
+    for module in sorted(set(cards.MODULES) - set(cards.offered(lib))):
+        c = cards.build(module, m, dev)
         check_card(c, m["facts"])
         assert c["state"] != "error", module
     if known:

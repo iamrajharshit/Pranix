@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Board 6: the dashboard. Charts first, then twelve cards in four constellations, streamed over
+// Board 6: the dashboard. Charts first, then the cards in four constellations (D93: up to sixteen), streamed over
 // SSE. Opening a card flips it into a full-page reading with its own history entry.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError } from "../api/client";
@@ -16,7 +16,7 @@ import { SourceBadge } from "../ui";
 import { useQueryParam } from "../ui/useUrlState";
 import CardVisual from "./CardVisual";
 import ChartsSection, { type ChartTab } from "./ChartsSection";
-import { GROUPS, ORDER, withName } from "./config";
+import { GROUPS, ORDER, shownCard, withName } from "./config";
 import Reading from "./Reading";
 
 const RETRY_COOLDOWN_MS = 10_000;
@@ -93,7 +93,8 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
   const startStream = useCallback((only?: string[]) => {
     if (!profile || !streams.current) return;
     streams.current.start({
-      plan: (mods) => { setPlan(mods); setStatus((s) => ({ ...Object.fromEntries(mods.map((m) => [m, "streaming" as Status])), ...s })); },
+      // a one-card retry or Ask AI streams a one-card plan: add to the dashboard's plan, never replace it
+      plan: (mods) => { setPlan((p) => (only ? [...p, ...mods.filter((x) => !p.includes(x))] : mods)); setStatus((s) => ({ ...Object.fromEntries(mods.map((m) => [m, "streaming" as Status])), ...s })); },
       card: (c) => {
         if (askingRef.current[c.module_id]) {
           askingRef.current[c.module_id] = false;
@@ -204,7 +205,7 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
   const m = profile.master;
   const known = m.meta.birth_time_known;
   const used: Record<string, { done: boolean }> = {}; // per-card name flag (rule 10)
-  const readyIds = ORDER.map((o) => o.id).filter((id) => status[id] === "ready" && cards[id]);
+  const readyIds = ORDER.map((o) => o.id).filter((id) => shownCard(id, plan) && status[id] === "ready" && cards[id]);
   const arrived = plan.filter((id) => status[id] && status[id] !== "streaming").length;
   const allIn = plan.length > 0 && arrived >= plan.length; // VEDA-04: chat opens once every card has arrived
   const target = inspectOn ? parseTarget(inspectRaw) : null;
@@ -230,10 +231,10 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
             <span style={{ fontSize: 15, color: "var(--muted)" }}>{dob && `Born ${dob}`}{where && ` · ${where}`}</span>
             {!known && <span className="badge" style={{ background: "rgba(255,217,160,.14)", border: "1px solid #FFD9A0", color: "#FFD9A0" }}>Birth time unknown</span>}
           </div>
-          <p className="lead" style={{ maxWidth: 720 }}>Twelve cards, grouped into four constellations. Each card is a reflection drawn from your birth chart, with the chart facts it rests on. Tap any card to read more.</p>
+          <p className="lead" style={{ maxWidth: 720 }}>Your cards are grouped into four constellations. Each card is a reflection drawn from your birth chart, with the chart facts it rests on. Tap any card to read more.</p>
           <div role="status" aria-live="polite" style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "center" }}>
             <div style={{ display: "flex", gap: 6 }} aria-hidden="true">
-              {ORDER.map((o) => <span key={o.id} style={{ width: 10, height: 10, borderRadius: "50%", background: status[o.id] && status[o.id] !== "streaming" ? o.group.accent : "rgba(255,255,255,.15)", boxShadow: status[o.id] === "ready" ? `0 0 8px ${o.group.accent}` : "none" }} />)}
+              {ORDER.filter((o) => shownCard(o.id, plan)).map((o) => <span key={o.id} style={{ width: 10, height: 10, borderRadius: "50%", background: status[o.id] && status[o.id] !== "streaming" ? o.group.accent : "rgba(255,255,255,.15)", boxShadow: status[o.id] === "ready" ? `0 0 8px ${o.group.accent}` : "none" }} />)}
             </div>
             <span style={{ fontSize: 14, color: "var(--text2)" }}>{plan.length === 0 ? "Gathering your cards…" : arrived < plan.length ? `${arrived} of ${plan.length} cards have arrived` : "All your cards have arrived"}</span>
           </div>
@@ -274,7 +275,7 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
               <p style={{ margin: 0, fontSize: 15, color: "var(--muted)", flexBasis: "100%", maxWidth: 640 }}>{g.blurb}</p>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(300px,1fr))", gap: 20 }}>
-              {g.cards.map(({ id, label }) => {
+              {g.cards.filter(({ id }) => shownCard(id, plan)).map(({ id, label }) => {
                 const c = cards[id], st = status[id] ?? "streaming";
                 return (
                   <article key={id} className={`card ${flipping === id ? "flip" : ""}`} id={`card-${id}`} aria-labelledby={`t-${id}`} style={{ boxShadow: `inset 0 3px 0 ${g.accent}` }}>

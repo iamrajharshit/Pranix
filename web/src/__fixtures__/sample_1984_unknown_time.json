@@ -1,4 +1,5 @@
 {
+  "aims": null,
   "chakras": [
     {
       "class": "dominant",
@@ -425,7 +426,7 @@
       "id": "vedic-core",
       "version": 1
     },
-    "schema_version": "1.1.0"
+    "schema_version": "1.2.0"
   },
   "nakshatra": null,
   "naming": {

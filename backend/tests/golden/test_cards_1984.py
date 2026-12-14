@@ -51,8 +51,9 @@ PROD = Library(allow_drafts=False)
 
 @pytest.mark.parametrize("master", [KNOWN, UNKNOWN], ids=["known", "unknown"])
 def test_production_library_serves_every_card(master: dict) -> None:
-    # Batch 2 approved (D69): with drafts off, no card falls back to the error state.
-    for module in cards.MODULES:
+    # Batch 2 approved (D69): with drafts off, no offered card falls back to the error state.
+    # Cards whose text is still in review (D93) are not offered in production at all.
+    for module in cards.offered(PROD):
         c = cards.build(module, master, PROD)
         check_card(c, master["facts"])
         assert c["state"] in ("ready", "unavailable"), module

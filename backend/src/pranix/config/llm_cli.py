@@ -160,7 +160,7 @@ def bench(s: Settings, rounds: int, only: list[str] | None) -> int:
     from ..util.tokenbucket import TokenBucket
 
     jobs = [(m, label, mod) for m, label in zip(charts, ("time known", "time unknown"), strict=True)
-            for mod in sorted(cards.SYNTHESIS)]  # fmt: skip
+            for mod in sorted(set(cards.SYNTHESIS) & set(cards.offered(lib)))]  # fmt: skip
     for link in links:
         timed = _Timed(link.provider)
         passed = total = 0

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Master JSON builder: meta, identity, nakshatra, naming, d1, d9, purpose, ishta_devta, colors,
-days, elements, doshas, chakras, dasha, facts, flags.
+days, elements, doshas, chakras, dasha, aims, facts, flags.
 
 Unknown birth time follows the certain-only rule (D56): the chart is computed at the start
 (00:00:00) and end (23:59:59) of the local birth day; a value is published only when both
@@ -21,11 +21,11 @@ from fractions import Fraction
 from typing import Any, Literal
 
 from .. import __version__
-from . import allies, angles, charts, dasha, facts, heuristics, swe
+from . import aims, allies, angles, charts, dasha, facts, heuristics, swe
 from .ruleset import Ruleset, load_ruleset, load_table
 from .timeconv import BirthTimeError, day_bounds_utc, julian_day_ut, to_utc
 
-SCHEMA_VERSION = "1.1.0"  # 1.1: flags.minute_window, flags.minute_sensitive (D83)
+SCHEMA_VERSION = "1.2.0"  # 1.1: flags.minute_window, flags.minute_sensitive (D83); 1.2: aims (D93)
 NEAR_TOL = 0.01
 NEAR_TOL_LAGNA = 0.25
 # D83 (owner, 26 Nov 2026): the margin each stated accuracy gets; not stated counts as exact
@@ -95,7 +95,7 @@ def _meta(rs: Ruleset, inp: BirthInput, snap: _Snapshot, mode: str) -> dict[str,
         "ruleset": {"id": rs.id, "version": rs.version, "hash": rs.hash},
         "rulesets": [
             {"id": t.id, "version": t.version, "hash": t.hash}
-            for t in (load_table(r) for r in (allies.ISHTA, allies.COLORS, allies.DAYS, allies.NAMING))
+            for t in (load_table(r) for r in (allies.ISHTA, allies.COLORS, allies.DAYS, allies.NAMING, aims.AIMS))
         ],
         "ayanamsa": "lahiri",
         "ayanamsa_value": swe.ayanamsa(snap.jd),
@@ -214,12 +214,16 @@ def _known(rs: Ruleset, inp: BirthInput, as_of: date, mode: str) -> dict[str, An
     day = inp.local_datetime.date()
     ends = _day_ends(inp, day)
     ishta["time_sensitive"] = any(allies.ishta_devta(rs, e.bodies)["main"] != ishta["main"] for e in ends)
+    d1 = charts.build_d1(rs, snap.bodies, snap.asc)
+    minute = _minute_sensitive(rs, inp, snap)
+    four_aims = aims.aims(d1["planets"])  # D93: needs the D1 houses
+    four_aims["minute_sensitive"] = any(x["fact_id"] == "lagna.sign" for x in minute)
     m = {
         "meta": _meta(rs, inp, snap, mode),
         "identity": _identity(rs, moon, sun, snap.asc),
         "nakshatra": _moon_nakshatra(rs, moon.longitude, True),
         "naming": allies.naming(moon.longitude, True),
-        "d1": charts.build_d1(rs, snap.bodies, snap.asc),
+        "d1": d1,
         "d9": charts.build_d9(rs, snap.bodies, snap.asc),
         "purpose": {"atmakaraka": ak, "rahu_ketu_axis": {"rahu_house": r_house, "ketu_house": (r_house + 5) % 12 + 1}},
         "ishta_devta": ishta,
@@ -233,8 +237,9 @@ def _known(rs: Ruleset, inp: BirthInput, as_of: date, mode: str) -> dict[str, An
             "near_boundary": _near(snap),
             "time_sensitive": [],
             "minute_window": window_minutes(inp),
-            "minute_sensitive": _minute_sensitive(rs, inp, snap),
+            "minute_sensitive": minute,
         },
+        "aims": four_aims,
     }
     m["facts"] = facts.build(m)
     return m
@@ -321,6 +326,7 @@ def _unknown(rs: Ruleset, inp: BirthInput, as_of: date, mode: str) -> dict[str, 
         "chakras": same(heuristics.chakras(rs, a.bodies), heuristics.chakras(rs, b.bodies)),
         "dasha": {"as_of": as_of.isoformat(), "active_chain": _chain(rs, noon, as_of, 2) if lords_same else None},
         "flags": {"near_boundary": [], "time_sensitive": ts, "minute_window": None, "minute_sensitive": []},
+        "aims": None,  # needs houses, so a birth time (D56)
     }
     m["facts"] = facts.build(m)
     return m

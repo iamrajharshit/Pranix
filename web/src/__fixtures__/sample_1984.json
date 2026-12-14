@@ -1,4 +1,62 @@
 {
+  "aims": {
+    "groups": [
+      {
+        "aim": "dharma",
+        "houses": [
+          1,
+          5,
+          9
+        ],
+        "planets": [
+          "Mercury",
+          "Jupiter"
+        ]
+      },
+      {
+        "aim": "artha",
+        "houses": [
+          2,
+          6,
+          10
+        ],
+        "planets": [
+          "Moon",
+          "Mars",
+          "Venus",
+          "Rahu"
+        ]
+      },
+      {
+        "aim": "kama",
+        "houses": [
+          3,
+          7,
+          11
+        ],
+        "planets": [
+          "Saturn"
+        ]
+      },
+      {
+        "aim": "moksha",
+        "houses": [
+          4,
+          8,
+          12
+        ],
+        "planets": [
+          "Sun",
+          "Ketu"
+        ]
+      }
+    ],
+    "label": "one",
+    "lead": [
+      "artha"
+    ],
+    "minute_sensitive": false
+  },
   "chakras": [
     {
       "class": "dominant",
@@ -764,7 +822,7 @@
       "id": "vedic-core",
       "version": 1
     },
-    "schema_version": "1.1.0"
+    "schema_version": "1.2.0"
   },
   "nakshatra": {
     "deity": "Brahma (Prajapati)",

@@ -137,6 +137,16 @@ def _days(m: Master) -> dict[str, Any]:
     return {"days": [{"day": d["weekday"], "planets": d["planets"], "roles": d["roles"]} for d in m["days"]["items"]]}
 
 
+def _aims(m: Master) -> dict[str, Any]:
+    a = m["aims"]
+    return {
+        "aims": {g["aim"]: {"houses": [word(h) for h in g["houses"]], "planets": g["planets"]} for g in a["groups"]},
+        "leading": a["lead"],
+        "pattern": a["label"],
+        "depends_on_birth_minute": a["minute_sensitive"],
+    }
+
+
 def facts_for(module: str, m: Master) -> dict[str, Any]:
     if module == "identity":
         return _identity(m)
@@ -156,6 +166,8 @@ def facts_for(module: str, m: Master) -> dict[str, Any]:
         return _season(m)
     if module == "growth":
         return _growth(m)
+    if module == "aims":
+        return _aims(m)
     if module == "deity":
         return _deity(m)
     if module == "colors":

@@ -26,6 +26,7 @@ from ..ephemeris import selftest, swe
 from ..ephemeris.master import SCHEMA_VERSION
 from ..ephemeris.ruleset import load_ruleset
 from ..geo.index import GeoIndex
+from ..insight.cards import offered
 from ..insight.inspect_reading import InspectReadingService
 from ..insight.library import Library
 from ..insight.pipeline import InsightService
@@ -338,6 +339,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "inspect": settings.feature_inspect,
                 "passkeys": settings.feature_passkeys,
             },
+            # the cards this server serves (D93): new cards appear once their text is approved
+            "modules": list(offered(app.state.library)),
             "ai_providers": sorted(
                 {PROVIDER_LABELS.get(li.provider.name, li.provider.name) for li in app.state.insights.chain.links}
             ),

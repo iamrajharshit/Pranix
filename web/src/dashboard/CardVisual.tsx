@@ -2,9 +2,11 @@
 // Card visuals come from the Master JSON, never from text (QA-13): numbers on screen are engine output.
 import { begins, type Master } from "../api/types";
 import { DeitySymbol, StarGlyph } from "../components/Art";
-import { DOSHA_COLOR, ELEMENT_COLOR } from "./config";
+import { DOSHA_COLOR, ELEMENT_COLOR, PLANET_COLOR } from "./config";
 
 const WEEK = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const AIM_NAME: Record<string, string> = { dharma: "Dharma", artha: "Artha", kama: "Kama", moksha: "Moksha" };
+const ABBR: Record<string, string> = { Sun: "Su", Moon: "Mo", Mars: "Ma", Mercury: "Me", Jupiter: "Ju", Venus: "Ve", Saturn: "Sa", Rahu: "Ra", Ketu: "Ke" };
 const CHAKRA_NAME: Record<string, string> = { muladhara: "Root", svadhisthana: "Sacral", manipura: "Navel", anahata: "Heart", vishuddha: "Throat", ajna: "Brow", sahasrara: "Crown" };
 
 function Bars({ pct, colors }: { pct: Record<string, number>; colors: Record<string, string> }) {
@@ -127,6 +129,32 @@ export default function CardVisual({ id, m, name }: { id: string; m: Master; nam
     }
     case "growth":
       return <svg width="220" height="88" viewBox="0 0 220 88" aria-hidden="true"><path d="M10 78 Q 70 70 100 46 T 210 10" fill="none" stroke="#6FD6C9" strokeWidth="2" strokeDasharray="5 5" /><circle cx="10" cy="78" r="4" fill="#6FD6C9" /><circle cx="100" cy="46" r="5" fill="#6FD6C9" className="pulse" /><circle cx="210" cy="10" r="6" fill="#F4C566" className="tw" /></svg>;
+    case "aims": {
+      const a = m.aims;
+      if (!a) return null;
+      const lead = a.lead.map((x) => AIM_NAME[x]).join(" and ");
+      const label = `Four aims of life: ${a.label === "spread" ? "evenly spread" : `${lead} ${a.lead.length > 1 ? "share" : "leads"}`}. `
+        + a.groups.map((g) => `${AIM_NAME[g.aim]}: ${g.planets.length ? g.planets.join(", ") : "no planets"}`).join("; ");
+      return (
+        <div role="img" aria-label={label} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, width: "100%" }}>
+          {a.groups.map((g) => {
+            const on = a.lead.includes(g.aim);
+            return (
+              <div key={g.aim} style={{ border: `1px solid ${on ? "#A99CFF" : "rgba(255,255,255,.14)"}`, borderRadius: 10, padding: "8px 10px", display: "flex", flexDirection: "column", gap: 6,
+                background: on ? "rgba(169,156,255,.12)" : "transparent", boxShadow: on ? "0 0 12px rgba(169,156,255,.35)" : "none" }}>
+                <span style={{ fontSize: 12, fontWeight: 600, color: on ? "#fff" : "var(--text2)", letterSpacing: ".04em" }}>{AIM_NAME[g.aim]}</span>
+                <span style={{ display: "flex", flexWrap: "wrap", gap: 4, minHeight: 18 }}>
+                  {g.planets.length ? g.planets.map((p) => (
+                    <span key={p} style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 11, color: "#E2DEF7" }}>
+                      <span style={{ width: 7, height: 7, borderRadius: "50%", background: PLANET_COLOR[p] }} />{ABBR[p]}
+                    </span>)) : <span style={{ fontSize: 11, color: "var(--faint)" }}>quiet</span>}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
     case "deity": return m.ishta_devta ? <DeitySymbol name={m.ishta_devta.main} /> : null;
     case "colors":
       return m.colors ? (
