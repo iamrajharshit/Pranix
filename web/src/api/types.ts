@@ -37,8 +37,6 @@ export interface Master {
   chakras: { id: string; planet: string; dignity: Dignity; class: "dominant" | "balanced" | "low_activity" }[] | null;
   dasha: { as_of: string; active_chain: DashaPeriod[] | null };
   // D93: the four aims of life; null without a birth time (needs houses). Optional: older charts lack it.
-  // D93: the seed mantra of the deity's deciding planet; null without a birth time (follows the deity).
-  seed_sound?: { planet: string; deva: string; latin: string; seed_deva: string; seed_latin: string; time_sensitive: boolean } | null;
   aims?: { groups: { aim: Aim; houses: number[]; planets: string[] }[]; lead: Aim[]; label: "one" | "shared" | "spread"; minute_sensitive: boolean } | null;
   facts: Record<string, Fact>;
   flags: {

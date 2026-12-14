@@ -170,15 +170,6 @@ def facts_for(module: str, m: Master) -> dict[str, Any]:
         return _aims(m)
     if module == "deity":
         return _deity(m)
-    if module == "seed":
-        s = m["seed_sound"]
-        return {
-            "planet": s["planet"],
-            "seed_syllables": s["seed_latin"],
-            "mantra": s["latin"],
-            "deity": m["ishta_devta"]["main"],
-            "depends_on_exact_time": s["time_sensitive"],
-        }
     if module == "colors":
         return _colors(m)
     if module == "days":
