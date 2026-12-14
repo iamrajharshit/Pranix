@@ -475,6 +475,13 @@
   "master.purpose.rahu_ketu_axis",
   "master.purpose.rahu_ketu_axis.ketu_house",
   "master.purpose.rahu_ketu_axis.rahu_house",
+  "master.seed_sound",
+  "master.seed_sound.deva",
+  "master.seed_sound.latin",
+  "master.seed_sound.planet",
+  "master.seed_sound.seed_deva",
+  "master.seed_sound.seed_latin",
+  "master.seed_sound.time_sensitive",
   "profile_id"
  ],
  "open_unknown": [
@@ -582,6 +589,7 @@
   "master.purpose",
   "master.purpose.atmakaraka",
   "master.purpose.rahu_ketu_axis",
+  "master.seed_sound",
   "profile_id"
  ],
  "profile_known": [
@@ -735,6 +743,13 @@
   "master.purpose.rahu_ketu_axis",
   "master.purpose.rahu_ketu_axis.ketu_house",
   "master.purpose.rahu_ketu_axis.rahu_house",
+  "master.seed_sound",
+  "master.seed_sound.deva",
+  "master.seed_sound.latin",
+  "master.seed_sound.planet",
+  "master.seed_sound.seed_deva",
+  "master.seed_sound.seed_latin",
+  "master.seed_sound.time_sensitive",
   "profile_id"
  ],
  "profile_unknown": [
@@ -842,6 +857,7 @@
   "master.purpose",
   "master.purpose.atmakaraka",
   "master.purpose.rahu_ketu_axis",
+  "master.seed_sound",
   "profile_id"
  ],
  "reading_house_known": [

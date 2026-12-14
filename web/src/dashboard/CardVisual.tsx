@@ -155,6 +155,19 @@ export default function CardVisual({ id, m, name }: { id: string; m: Master; nam
         </div>
       );
     }
+    case "seed": {
+      const s = m.seed_sound;
+      if (!s) return null;
+      return (
+        <div role="img" aria-label={`Seed sound of ${s.planet}: ${s.seed_latin}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: "100%" }}>
+          <span lang="sa" style={{ fontSize: 30, color: "#fff", fontFamily: "'Noto Sans Devanagari', 'Nirmala UI', sans-serif", lineHeight: 1.3, textShadow: "0 0 18px rgba(242,166,192,.45)" }}>{s.seed_deva}</span>
+          <span style={{ fontSize: 13, color: "#F2A6C0", letterSpacing: ".06em" }}>{s.seed_latin}</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, color: "var(--text2)" }}>
+            <span style={{ width: 7, height: 7, borderRadius: "50%", background: PLANET_COLOR[s.planet] }} />{s.planet}
+          </span>
+        </div>
+      );
+    }
     case "deity": return m.ishta_devta ? <DeitySymbol name={m.ishta_devta.main} /> : null;
     case "colors":
       return m.colors ? (
