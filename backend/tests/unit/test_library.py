@@ -33,9 +33,10 @@ def test_approved_batch_and_production_mode() -> None:
     lib = Library(allow_drafts=False)
     # Batch 1 (14 Nov): 26 colours, weekdays, roles. Batch 2 (20 Nov, D69): the other 89 entries.
     # Deep batches 1-5 (25 Nov, D80): the 27 nakshatra_deep entries. Signs batch 1: six sign_deep.
-    # Four aims of life (D93): five draft entries, in review; drafts are never served in production.
-    assert lib.stats() == {"approved": 115 + 27 + 12 + 9, "draft": 5}
-    assert not lib.servable("aims") and Library(allow_drafts=True).servable("aims")
+    # D93 cards in review: Four aims (five drafts) and Your seed sound (ten); never served in production.
+    assert lib.stats() == {"approved": 115 + 27 + 12 + 9, "draft": 5 + 10}
+    for kind in ("aims", "seed"):
+        assert not lib.servable(kind) and Library(allow_drafts=True).servable(kind)
     assert lib.get("allies", "colours", "Saffron")["status"] == "approved"
     assert lib.get("signs", "Leo")["status"] == "approved"
     with pytest.raises(LibraryGap):

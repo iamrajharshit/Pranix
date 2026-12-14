@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# DRAFT library for the Your seed sound card (D93), waiting for the owner's review sheet.
+# Production serves approved entries only, so the card stays hidden on the live site until then.
+text:
+  status: draft
+  intro: "In tradition, each planet has a seed sound, a short syllable said to carry its quality."
+  link: "the planet that also points to your deity, so the two can be held together."
+  note: "This is a traditional practice for reflection, offered as an option, never as a remedy or a promise."
+  minute: "Your deity, and so this sound, can depend on the exact minute of birth."
+  practice:
+    - "Sit comfortably and let your breath settle"
+    - "Say the sound softly or silently, at an easy pace"
+    - "Stop whenever you like and rest in the quiet after it"
+tone:
+  Sun: {status: draft, line: "The Sun's sound is linked with clarity, warmth and trust in yourself."}
+  Moon: {status: draft, line: "The Moon's sound is linked with calm feeling, care and rest."}
+  Mars: {status: draft, line: "The sound of Mars is linked with courage, energy and resolve."}
+  Mercury: {status: draft, line: "The sound of Mercury is linked with clear thinking, learning and speech."}
+  Jupiter: {status: draft, line: "The sound of Jupiter is linked with wisdom, generosity and faith."}
+  Venus: {status: draft, line: "The sound of Venus is linked with beauty, harmony and affection."}
+  Saturn: {status: draft, line: "The sound of Saturn is linked with patience, steadiness and endurance."}
+  Rahu: {status: draft, line: "The sound of Rahu is linked with curiosity, ambition and new paths."}
+  Ketu: {status: draft, line: "The sound of Ketu is linked with letting go, insight and inner quiet."}

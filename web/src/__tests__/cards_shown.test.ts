@@ -7,6 +7,7 @@ describe("which cards the dashboard shows", () => {
   it("before the plan arrives: the twelve established cards, never a new one as a skeleton", () => {
     expect(ORDER.filter((o) => shownCard(o.id, [])).map((o) => o.id)).toHaveLength(12);
     expect(shownCard("aims", [])).toBe(false);
+    expect(shownCard("seed", [])).toBe(false);
   });
   it("after the plan: exactly what the server serves", () => {
     const live = ORDER.map((o) => o.id).filter((id) => !NEW_CARDS.has(id));

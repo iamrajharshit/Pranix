@@ -10,9 +10,9 @@ async function axe(page: Page) {
   expect(serious.map((v) => `${v.id}: ${v.nodes.length} nodes`)).toEqual([]);
 }
 
-// Twelve cards plus Four aims of life (D93). The test server serves library drafts, so cards still
+// Twelve cards plus Four aims of life and Your seed sound (D93). The test server serves library drafts, so cards still
 // in review show here; the live site shows them only once the owner approves their text.
-const CARDS = 13;
+const CARDS = 14;
 
 test("guest reaches a complete dashboard and every screen passes axe", async ({ page }) => {
   await page.goto("/");
@@ -39,6 +39,9 @@ test("guest reaches a complete dashboard and every screen passes axe", async ({ 
   const aims = page.locator("#card-aims");
   await expect(aims.getByRole("img", { name: /Four aims of life: Artha leads/ })).toBeVisible();
   await expect(page.locator("#g3 article.card")).toHaveCount(4);
+  // D93: Your seed sound follows the deity's deciding planet (the Moon here)
+  await expect(page.locator("#card-seed").getByRole("img", { name: "Seed sound of Moon: Shraam Shreem Shraum" })).toBeVisible();
+  await expect(page.locator("#g4 article.card")).toHaveCount(4);
   await axe(page);
 
   // F4: the D9 tab describes the D9 chart, not the D1 rising sign
