@@ -22,7 +22,8 @@ _PERCENT = re.compile(r"\b(per ?cent|percentage)\b", re.I)
 FEAR = re.compile(
     r"\b(doom\w*|curse\w*|cursed|death|die|dying|disaster\w*|catastroph\w*|danger\w*|"
     r"bad luck|unlucky|lucky|misfortune|punish\w*|evil|malefic|afflict\w*|dosha remed\w*|must wear|"
-    r"you will (?:suffer|fail|lose))\b",
+    r"you will (?:suffer|fail|lose)|"
+    r"vipat|naidhana)\b",  # tara names meaning danger and death (D93, review sheet A5): never in any text
     re.I,
 )
 MEDICAL = re.compile(

@@ -127,3 +127,55 @@ def test_every_library_line_passes_the_guardrails() -> None:
 
 def test_drafts_keep_the_card_off_the_live_site() -> None:
     assert "today" in cards.offered(DEV) and "today" not in cards.offered(PROD)
+
+
+@pytest.mark.parametrize(
+    ("lords", "line"),
+    [
+        (["Jupiter"], "You are in the Jupiter period."),
+        (["Jupiter", "Venus"], "You are in the Jupiter period, moving through its Venus sub-period."),
+        (["Jupiter", "Jupiter"], "You are in the Jupiter period, moving through its own Jupiter sub-period."),
+        (
+            ["Jupiter", "Venus", "Mercury"],
+            "You are in the Jupiter period, moving through its Venus and Mercury sub-periods.",
+        ),
+        (["Jupiter", "Venus", "Venus"], "You are in the Jupiter period, near the start of its Venus sub-period."),
+        (
+            ["Jupiter", "Jupiter", "Saturn"],
+            "You are in the Jupiter period, moving through its own Jupiter and its Saturn sub-periods.",
+        ),
+        (
+            ["Jupiter", "Jupiter", "Jupiter"],
+            "You are in the Jupiter period, near the start of its own Jupiter sub-period.",
+        ),
+    ],
+)
+def test_periods_line_never_repeats_a_planet_as_a_list(lords: list[str], line: str) -> None:
+    """Review sheet v3, D8: about one chart in three shows a repeated planet on a given day."""
+    assert cards._periods_line(lords) == line
+    m = _m()
+    periods = [{"level": i + 1, "lord": x} for i, x in enumerate(lords)]
+    c = cards.build("today", {**m, "today": {**m["today"], "periods": periods}}, DEV)
+    assert c["summary"].startswith(line)
+    check_card(c, m["facts"])
+
+
+def test_one_level_has_no_dangling_clause() -> None:
+    c = cards.build("today", _m(time_accuracy="approx_1h"), DEV)
+    assert c["summary"].startswith("You are in the Jupiter period. A day")
+
+
+def test_the_ai_never_sees_or_writes_an_alarming_tara_name() -> None:
+    """A5: the AI is given the theme of the reviewed label, and the guardrails reject the two
+    names that mean danger and death in any card's text, AI-written or not."""
+    from pranix.insight.facts import facts_for
+    from pranix.insight.validators import GuardrailError
+
+    f = facts_for("today", _m())
+    assert f["tone_of_the_day"] == "going gently" and "Vipat" not in str(f)
+    assert f["certain_periods"] == {"period": "Jupiter", "sub_period": "Venus", "smaller_sub_period": "Mercury"}
+    themes = load_table(today_card.TODAY).data["themes"]
+    assert set(themes) == set(load_table(today_card.TODAY).data["taras"])
+    for word in ("Vipat", "a naidhana day"):
+        with pytest.raises(GuardrailError):
+            check_text("summary", f"Today is {word}.")
