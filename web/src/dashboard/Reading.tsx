@@ -7,6 +7,7 @@ import type { InsightCard, Master } from "../api/types";
 import { Link } from "../components/Shell";
 import { SourceBadge } from "../ui";
 import { HOW, OPT_IN, ORDER, SECTION_DOTS, SECTION_TITLES, withName } from "./config";
+import { gem } from "./gem";
 
 export default function Reading({ card, m, profileId, name, readyIds, onClose, onOpen, onChip, canAsk = false, asking = false, onAsk }: {
   card: InsightCard; m: Master; profileId: string; name: string; readyIds: string[];
@@ -81,8 +82,8 @@ export default function Reading({ card, m, profileId, name, readyIds, onClose, o
                 return (
                   <article key={e.ref} className="rise" style={{ animationDelay: `${0.28 + i * 0.06}s`, display: "flex", flexDirection: "column", gap: 12, background: "rgba(255,255,255,.03)", border: mine ? "2px solid var(--gold)" : "1px solid rgba(255,255,255,.12)", borderRadius: 20, padding: 22 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                      <span aria-hidden="true" style={{ flex: "none", width: 56, height: 56, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", font: "600 17px var(--serif)",
-                        background: sw ? sw.hex : mine ? "var(--gold)" : "rgba(255,255,255,.06)", color: mine ? "#1A1226" : "#fff", border: sw?.dark ? "2px solid #D5D0EE" : "none" }}>{sw ? "" : e.title.slice(0, 3)}</span>
+                      <span aria-hidden="true" style={sw ? gem(sw.hex, 56) : { flex: "none", width: 56, height: 56, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", font: "600 17px var(--serif)",
+                        background: mine ? "var(--gold)" : "rgba(255,255,255,.06)", color: mine ? "#1A1226" : "#fff" }}>{sw ? "" : e.title.slice(0, 3)}</span>
                       <strong style={{ font: "600 24px/1.1 var(--serif)", color: "#fff" }}>{e.title}</strong>
                     </div>
                     {e.tags && e.tags.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{e.tags.map((g) => <span key={g} className="badge" style={{ border: "1px solid rgba(244,197,102,.45)", color: "var(--gold-l)", textTransform: "none", letterSpacing: ".02em", fontSize: 12 }}>{g}</span>)}</div>}

@@ -8,20 +8,24 @@ reviewed_at: '2026-11-14'
 source_notes: "Planet colours \xA73, display hex \xA73a (hex is a display convention;\
   \ the name is what the text uses). Selection rule D37/D54."
 hex:
-  Saffron: '#F4A300'
-  Orange: '#FF8A1F'
-  Gold: '#E2B13C'
-  Red: '#D93A3A'
-  White: '#F5F3EC'
-  Silver: '#C3C7D1'
-  Light blue: '#9CCBF0'
-  Green: '#2FA866'
-  Yellow: '#F5D33B'
-  Pink: '#F2A6C0'
-  Cream: '#F3E6C4'
-  Black: '#121212'
-  Dark blue: '#1E3A8A'
-  Deep purple: '#4B2A7B'
+  # Display shades only: royal jewel tones with a gem finish (owner, 15 Dec 2026). The colour
+  # names above are the tradition and do not change; web/src/dashboard/config.ts PLANET_COLOR
+  # uses the same shades. Every stone is at least 3:1 against the card tile on its own, except
+  # onyx (black by tradition), which the gold rim (5.9:1) outlines.
+  Saffron: '#D9902E'     # kesar
+  Orange: '#C8702A'      # amber
+  Gold: '#C9A24A'        # antique gold
+  Red: '#B92540'         # ruby
+  White: '#EDE6D6'       # pearl
+  Silver: '#B5B9C4'
+  Light blue: '#8DB0D6'  # moonstone
+  Green: '#1F7A5A'       # emerald
+  Yellow: '#D4AF45'      # topaz gold
+  Pink: '#D48FA8'        # rose quartz
+  Cream: '#E6D8B8'       # ivory
+  Black: '#2A2833'       # onyx
+  Dark blue: '#325AC0'   # sapphire
+  Deep purple: '#7448B8' # amethyst
 planets:
   Sun:
     main:
