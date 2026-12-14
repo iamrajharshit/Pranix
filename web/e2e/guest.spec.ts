@@ -10,9 +10,9 @@ async function axe(page: Page) {
   expect(serious.map((v) => `${v.id}: ${v.nodes.length} nodes`)).toEqual([]);
 }
 
-// Twelve cards plus Four aims of life (D93). The test server serves library drafts, so cards still
+// Twelve cards plus Four aims of life and Your sacred tree (D93; Desire and creativity is opt-in). The test server serves library drafts, so cards still
 // in review show here; the live site shows them only once the owner approves their text.
-const CARDS = 13;
+const CARDS = 14;
 
 test("guest reaches a complete dashboard and every screen passes axe", async ({ page }) => {
   await page.goto("/");
@@ -39,6 +39,9 @@ test("guest reaches a complete dashboard and every screen passes axe", async ({ 
   const aims = page.locator("#card-aims");
   await expect(aims.getByRole("img", { name: /Four aims of life: Artha leads/ })).toBeVisible();
   await expect(page.locator("#g3 article.card")).toHaveCount(4);
+  // D93: Your sacred tree follows the birth star (Rohini: Jamun)
+  await expect(page.locator("#card-tree").getByRole("img", { name: "Sacred tree: Jamun for Rohini" })).toBeVisible();
+  await expect(page.locator("#g4 article.card")).toHaveCount(4);
   // D93: Desire and creativity is opt-in: a tile first, the card only after Show, and Hide folds it back
   await expect(page.locator("#card-desire")).toHaveCount(0);
   await page.locator("#optin-desire").getByRole("button", { name: "Show this card" }).click();

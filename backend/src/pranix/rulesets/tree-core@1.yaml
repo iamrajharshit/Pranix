@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# tree-core@1 — the tree tradition links with each birth star (nakshatra vriksha), for the Your
+# sacred tree card (D93). DRAFT until the owner approves it in the review sheet.
+# Order = nakshatra number. Primary list: the common North Indian / Maharashtra nakshatra-van list
+# (esamskriti.com); `variant` = what the Sringeri nakshatra-vana list (Wikipedia) gives instead.
+# The card names the tree only: never a medicinal use, never advice to eat or use any plant.
+id: tree-core
+version: 1
+status: DRAFT
+reviewed_by: null
+reviewed_at: null
+source_notes: "Lists differ between regions; see `variant` on seven stars. Ashwini uses Adulsa, not the strychnine tree of the Sringeri list."
+trees:
+  - {nakshatra: Ashwini, name: Malabar nut, regional: Adulsa, botanical: Justicia adhatoda, variant: "Strychnine tree (Strychnos nux-vomica)"}
+  - {nakshatra: Bharani, name: Indian gooseberry, regional: Amla, botanical: Phyllanthus emblica}
+  - {nakshatra: Krittika, name: Cluster fig, regional: Gular, botanical: Ficus racemosa}
+  - {nakshatra: Rohini, name: Jamun, regional: Jamun, botanical: Syzygium cumini}
+  - {nakshatra: Mrigashira, name: Cutch tree, regional: Khair, botanical: Acacia catechu}
+  - {nakshatra: Ardra, name: Agarwood, regional: Agar, botanical: Aquilaria agallocha, variant: "Red sanders (Pterocarpus santalinus)"}
+  - {nakshatra: Punarvasu, name: Bamboo, regional: Baans, botanical: Bambusa vulgaris}
+  - {nakshatra: Pushya, name: Peepal, regional: Peepal, botanical: Ficus religiosa}
+  - {nakshatra: Ashlesha, name: Alexandrian laurel, regional: Undi, botanical: Calophyllum inophyllum, variant: "Nagkesar (Mesua ferrea)"}
+  - {nakshatra: Magha, name: Banyan, regional: Bargad, botanical: Ficus benghalensis}
+  - {nakshatra: Purva Phalguni, name: Flame of the forest, regional: Palash, botanical: Butea monosperma}
+  - {nakshatra: Uttara Phalguni, name: Pakar fig, regional: Payar, botanical: Ficus arnottiana}
+  - {nakshatra: Hasta, name: Jasmine, regional: Jaai, botanical: Jasminum grandiflorum, variant: "Hog plum (Spondias pinnata)"}
+  - {nakshatra: Chitra, name: Bael, regional: Bel, botanical: Aegle marmelos}
+  - {nakshatra: Swati, name: Arjun tree, regional: Arjun, botanical: Terminalia arjuna}
+  - {nakshatra: Vishakha, name: Wood apple, regional: Kaith, botanical: Limonia acidissima}
+  - {nakshatra: Anuradha, name: Bakul, regional: Maulsari, botanical: Mimusops elengi}
+  - {nakshatra: Jyeshtha, name: Red silk-cotton tree, regional: Semal, botanical: Bombax ceiba, variant: "Rattan (Calamus rotang)"}
+  - {nakshatra: Mula, name: Indian frankincense, regional: Salai, botanical: Boswellia serrata}
+  - {nakshatra: Purva Ashadha, name: Cane, regional: Vet, botanical: Calamus pseudotenuis, variant: "Indian willow (Salix tetrasperma)"}
+  - {nakshatra: Uttara Ashadha, name: Jackfruit, regional: Kathal, botanical: Artocarpus heterophyllus}
+  - {nakshatra: Shravana, name: Crown flower, regional: Aak, botanical: Calotropis gigantea}
+  - {nakshatra: Dhanishta, name: Shami, regional: Shami, botanical: Prosopis cineraria}
+  - {nakshatra: Shatabhisha, name: Kadamba, regional: Kadam, botanical: Neolamarckia cadamba}
+  - {nakshatra: Purva Bhadrapada, name: Mango, regional: Aam, botanical: Mangifera indica, variant: "Gluta travancorica"}
+  - {nakshatra: Uttara Bhadrapada, name: Neem, regional: Neem, botanical: Azadirachta indica, variant: "Talipot palm (Corypha umbraculifera)"}
+  - {nakshatra: Revati, name: Mahua, regional: Mahua, botanical: Madhuca longifolia}

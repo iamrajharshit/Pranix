@@ -28,6 +28,7 @@ MODULES = (
     "deity",
     "colors",
     "days",
+    "tree",
 )
 # The engine's rules choose what these cards show (star, syllables, deity, colours, days); since D80
 # their wording is AI-synthesised too, like the other seven. Selection never comes from the AI.
@@ -35,7 +36,7 @@ RULE_SELECTED = frozenset({"birthstar", "nameletter", "deity", "colors", "days"}
 SYNTHESIS = frozenset(MODULES)
 # New cards (D93) are offered only once their library text may be served: drafts show in
 # development, and the live site gets the card when the owner approves the review sheet.
-GATED = {"aims": ("aims",), "desire": ("desire",)}
+GATED = {"aims": ("aims",), "desire": ("desire",), "tree": ("tree",)}
 # Opt-in cards (D93): never in the default stream and never a card image; the person asks for them.
 OPT_IN = frozenset({"desire"})
 PROMPT_VERSION = "library@1"
@@ -576,6 +577,38 @@ def days(m: Master, lib: Library) -> dict[str, Any]:
     )
 
 
+def _tree_name(t: Mapping[str, Any]) -> str:
+    return t["name"] if t["regional"] == t["name"] else f"{t['name']} ({t['regional']})"
+
+
+def tree(m: Master, lib: Library) -> dict[str, Any]:
+    """Your sacred tree (D93): the tree tradition links with the birth star; both when it changed."""
+    tr = m.get("tree")
+    if tr is None:
+        return unavailable("tree", "Your sacred tree")
+    t = lib.get("tree", "text")
+    every = [tr, *tr["alternatives"]]
+    if tr["alternatives"]:
+        head = "Your sacred trees"
+        summary = _join(t["both"], f"{_tree_name(tr)} for {tr['nakshatra']}, or "
+                        f"{_tree_name(every[1])} for {every[1]['nakshatra']}.")  # fmt: skip
+    else:
+        head = f"Your sacred tree: {tr['name']}"
+        summary = f"Tradition links your birth star, {tr['nakshatra']}, with {_tree_name(tr)}."
+    return _card(
+        "tree",
+        head,
+        summary,
+        _join(t["intro"], summary, t["note"]),
+        [
+            _sec("tradition", [f"{x['name']}: {x['botanical']}" for x in every]),
+            _sec("practice", list(t["practice"])[:3]),
+        ],
+        ["moon.nakshatra"],
+        m,
+    )
+
+
 BUILDERS: dict[str, Callable[[Master, Library], dict[str, Any]]] = {
     "identity": identity,
     "birthstar": birthstar,
@@ -591,6 +624,7 @@ BUILDERS: dict[str, Callable[[Master, Library], dict[str, Any]]] = {
     "deity": deity,
     "colors": colors,
     "days": days,
+    "tree": tree,
 }
 
 

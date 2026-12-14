@@ -44,6 +44,8 @@ export interface Master {
     where: { houses: Record<string, string[]>; lead: number[] } | null;
     sacral: { planet: string; class: "dominant" | "balanced" | "low_activity" } | null;
   } | null;
+  // D93: the tree tradition links with the birth star; both trees when the star changed that day.
+  tree?: { nakshatra: string; name: string; regional: string; botanical: string; alternatives: { nakshatra: string; name: string; regional: string; botanical: string }[] } | null;
   aims?: { groups: { aim: Aim; houses: number[]; planets: string[] }[]; lead: Aim[]; label: "one" | "shared" | "spread"; minute_sensitive: boolean } | null;
   facts: Record<string, Fact>;
   flags: {

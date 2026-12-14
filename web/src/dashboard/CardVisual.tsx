@@ -146,6 +146,26 @@ export default function CardVisual({ id, m, name }: { id: string; m: Master; nam
         </div>
       );
     }
+    case "tree": {
+      const t = m.tree;
+      if (!t) return null;
+      const all = [t, ...t.alternatives];
+      return (
+        <div role="img" aria-label={`Sacred tree: ${all.map((x) => `${x.name} for ${x.nakshatra}`).join(" or ")}`} style={{ display: "flex", gap: 22, justifyContent: "center", width: "100%" }}>
+          {all.map((x) => (
+            <div key={x.nakshatra} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+              <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+                <rect x="29" y="38" width="6" height="20" rx="2" fill="#B7905B" />
+                <circle cx="32" cy="26" r="16" fill="#6FD6C9" fillOpacity=".85" /><circle cx="20" cy="32" r="10" fill="#6FD6C9" fillOpacity=".7" />
+                <circle cx="44" cy="32" r="10" fill="#6FD6C9" fillOpacity=".7" /><circle cx="32" cy="22" r="6" fill="#F2A6C0" className="tw" />
+              </svg>
+              <span style={{ fontSize: 13, color: "#fff", fontWeight: 600 }}>{x.name}</span>
+              <span style={{ fontSize: 11, color: "var(--text2)", fontStyle: "italic" }}>{x.botanical}</span>
+            </div>
+          ))}
+        </div>
+      );
+    }
     case "aims": {
       const a = m.aims;
       if (!a) return null;

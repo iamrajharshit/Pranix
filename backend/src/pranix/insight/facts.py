@@ -180,6 +180,16 @@ def facts_for(module: str, m: Master) -> dict[str, Any]:
         }
     if module == "deity":
         return _deity(m)
+    if module == "tree":
+        t = m["tree"]
+        return {
+            "trees": [
+                {"star": x["nakshatra"], "tree": x["name"], "also_called": x["regional"]}
+                for x in (t, *t["alternatives"])
+            ],
+            "star_changed_that_day": bool(t["alternatives"]),
+            "never_advice_to_use_a_plant": True,
+        }
     if module == "colors":
         return _colors(m)
     if module == "days":

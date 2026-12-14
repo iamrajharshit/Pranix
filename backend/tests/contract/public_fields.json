@@ -497,6 +497,12 @@
   "master.purpose.rahu_ketu_axis",
   "master.purpose.rahu_ketu_axis.ketu_house",
   "master.purpose.rahu_ketu_axis.rahu_house",
+  "master.tree",
+  "master.tree.alternatives",
+  "master.tree.botanical",
+  "master.tree.nakshatra",
+  "master.tree.name",
+  "master.tree.regional",
   "profile_id"
  ],
  "open_unknown": [
@@ -621,6 +627,16 @@
   "master.purpose",
   "master.purpose.atmakaraka",
   "master.purpose.rahu_ketu_axis",
+  "master.tree",
+  "master.tree.alternatives",
+  "master.tree.alternatives[].botanical",
+  "master.tree.alternatives[].nakshatra",
+  "master.tree.alternatives[].name",
+  "master.tree.alternatives[].regional",
+  "master.tree.botanical",
+  "master.tree.nakshatra",
+  "master.tree.name",
+  "master.tree.regional",
   "profile_id"
  ],
  "profile_known": [
@@ -796,6 +812,12 @@
   "master.purpose.rahu_ketu_axis",
   "master.purpose.rahu_ketu_axis.ketu_house",
   "master.purpose.rahu_ketu_axis.rahu_house",
+  "master.tree",
+  "master.tree.alternatives",
+  "master.tree.botanical",
+  "master.tree.nakshatra",
+  "master.tree.name",
+  "master.tree.regional",
   "profile_id"
  ],
  "profile_unknown": [
@@ -920,6 +942,16 @@
   "master.purpose",
   "master.purpose.atmakaraka",
   "master.purpose.rahu_ketu_axis",
+  "master.tree",
+  "master.tree.alternatives",
+  "master.tree.alternatives[].botanical",
+  "master.tree.alternatives[].nakshatra",
+  "master.tree.alternatives[].name",
+  "master.tree.alternatives[].regional",
+  "master.tree.botanical",
+  "master.tree.nakshatra",
+  "master.tree.name",
+  "master.tree.regional",
   "profile_id"
  ],
  "reading_house_known": [

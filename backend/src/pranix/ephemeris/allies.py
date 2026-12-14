@@ -17,6 +17,7 @@ from .swe import Body
 ISHTA = "ishta-core@1"
 COLORS = "colors-core@1"
 DAYS = "days-core@1"
+TREE = "tree-core@1"  # D93: Your sacred tree, DRAFT until the owner approves it
 NAMING = "naming-core@1"
 
 
@@ -149,4 +150,17 @@ def naming(moon_lon: float, with_pada: bool) -> dict[str, Any]:
     out["pada"] = angles.pada(moon_lon) if with_pada else None
     out["variant"] = NAMING
     out["alternatives"] = []
+    return out
+
+
+def tree_for(nak_index: int) -> dict[str, Any]:
+    row = load_table(TREE).data["trees"][nak_index]
+    return {k: row[k] for k in ("nakshatra", "name", "regional", "botanical")}
+
+
+def sacred_tree(index_a: int, index_b: int | None = None) -> dict[str, Any]:
+    """D93: the tree tradition links with the birth star. When the star changes during an unknown
+    birth day, both trees are given (D56), like the naming syllables."""
+    out = tree_for(index_a)
+    out["alternatives"] = [tree_for(index_b)] if index_b is not None and index_b != index_a else []
     return out

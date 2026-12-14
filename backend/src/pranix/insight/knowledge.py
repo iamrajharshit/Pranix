@@ -19,6 +19,8 @@ from .library import Library
 
 def _stars(module: str, m: Mapping[str, Any]) -> list[str]:
     f = facts_for(module, m)
+    if module == "tree" and m.get("tree"):
+        return [m["tree"]["nakshatra"], *(a["nakshatra"] for a in m["tree"]["alternatives"])]
     if module == "birthstar":
         return [f["star"]] if "star" in f else list(f.get("star_options") or [])
     if module == "nameletter":
