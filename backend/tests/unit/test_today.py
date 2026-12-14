@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date, datetime
 from importlib.resources import files
 
@@ -22,8 +23,6 @@ DEV, PROD = Library(allow_drafts=True), Library(allow_drafts=False)
 
 
 def _m(**kw: object) -> dict:
-    from dataclasses import replace
-
     return compute(replace(SAMPLE, **kw), AS_OF, DAY)  # type: ignore[arg-type]
 
 
@@ -125,8 +124,9 @@ def test_every_library_line_passes_the_guardrails() -> None:
             check_text(f, v[f])
 
 
-def test_drafts_keep_the_card_off_the_live_site() -> None:
-    assert "today" in cards.offered(DEV) and "today" not in cards.offered(PROD)
+def test_served_on_the_live_site_once_approved() -> None:
+    assert "today" in cards.offered(PROD) and "today" in cards.default_plan(PROD)
+    assert load_table(today_card.TODAY).data["status"] == "STANDARD"
 
 
 @pytest.mark.parametrize(
@@ -142,7 +142,11 @@ def test_drafts_keep_the_card_off_the_live_site() -> None:
         (["Jupiter", "Venus", "Venus"], "You are in the Jupiter period, near the start of its Venus sub-period."),
         (
             ["Jupiter", "Jupiter", "Saturn"],
-            "You are in the Jupiter period, moving through its own Jupiter and its Saturn sub-periods.",
+            "You are in the Jupiter period, moving through its own Jupiter and Saturn sub-periods.",
+        ),
+        (
+            ["Jupiter", "Venus", "Jupiter"],
+            "You are in the Jupiter period, moving through its Venus and Jupiter sub-periods.",
         ),
         (
             ["Jupiter", "Jupiter", "Jupiter"],
@@ -176,6 +180,43 @@ def test_the_ai_never_sees_or_writes_an_alarming_tara_name() -> None:
     assert f["certain_periods"] == {"period": "Jupiter", "sub_period": "Venus", "smaller_sub_period": "Mercury"}
     themes = load_table(today_card.TODAY).data["themes"]
     assert set(themes) == set(load_table(today_card.TODAY).data["taras"])
-    for word in ("Vipat", "a naidhana day"):
+    for word in ("Vipat", "VIPATA", "a naidhana day", "Nidhana", "nadhana"):
         with pytest.raises(GuardrailError):
             check_text("summary", f"Today is {word}.")
+
+
+def test_every_three_level_shape_has_a_line() -> None:
+    """All five equality shapes of (maha, antar, pratyantar): each has its own wording, and none
+    lists the same planet twice."""
+    shapes = {
+        ("A", "B", "C"): ["Jupiter", "Venus", "Mercury"],
+        ("A", "A", "B"): ["Jupiter", "Jupiter", "Saturn"],
+        ("A", "B", "B"): ["Jupiter", "Venus", "Venus"],
+        ("A", "B", "A"): ["Jupiter", "Venus", "Jupiter"],
+        ("A", "A", "A"): ["Jupiter", "Jupiter", "Jupiter"],
+    }
+    lines = {cards._periods_line(lords) for lords in shapes.values()}
+    assert len(lines) == len(shapes)
+    assert not any("Venus and Venus" in x or "Jupiter and Jupiter" in x for x in lines)
+
+
+def test_the_ai_cache_follows_the_days_facts() -> None:
+    """The AI cache key holds the card's facts (weekday, periods, theme, Moon star, colour), so a
+    chart made at 11:45 PM and viewed after midnight never reuses yesterday's text."""
+    from pranix.insight.pipeline import nodes
+
+    tue, wed = compute(SAMPLE, AS_OF, DAY), compute(SAMPLE, AS_OF, date(2026, 12, 16))
+    assert nodes("today", tue) != nodes("today", wed)
+    assert nodes("today", tue) == nodes("today", compute(SAMPLE, date(2026, 12, 1), DAY))  # same day, same facts
+
+
+def test_unknown_time_margin_is_the_birth_places_calendar_day() -> None:
+    """Unknown time: the margin runs from midnight to midnight at the birth place, not in UTC."""
+    from datetime import UTC
+
+    from pranix.ephemeris import dasha
+
+    basis = today_basis(replace(SAMPLE, birth_time_known=False))
+    start, end = basis.seeds[0][1], basis.seeds[-1][1]
+    assert start == dasha.instant(datetime(1984, 12, 7, 18, 30, tzinfo=UTC))  # 00:00 in Pune
+    assert end == dasha.instant(datetime(1984, 12, 8, 18, 29, 59, tzinfo=UTC))  # 23:59:59 in Pune
