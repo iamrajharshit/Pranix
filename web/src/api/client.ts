@@ -40,7 +40,7 @@ export interface BirthRequest {
 
 export const api = {
   healthz: () => call<{ status: string }>("/healthz", {}, 60_000),
-  version: () => call<{ ai_providers: string[]; feature_flags: Record<string, boolean>; ephemeris_mode: string }>("/version"),
+  version: () => call<{ ai_providers: string[]; feature_flags: Record<string, boolean>; ephemeris_mode: string; modules?: string[] }>("/version"),
   places: (q: string, signal?: AbortSignal) => call<Place[]>(`/v1/places?q=${encodeURIComponent(q)}&limit=8`, { signal }),
   nearest: (lat: number, lon: number) => call<Nearest>(`/v1/places/nearest?lat=${lat}&lon=${lon}`),
   createProfile: (body: BirthRequest) =>

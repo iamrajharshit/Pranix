@@ -20,6 +20,7 @@ MODULES = (
     "elements",
     "doshas",
     "chakras",
+    "desire",
     "motive",
     "season",
     "growth",
@@ -34,7 +35,9 @@ RULE_SELECTED = frozenset({"birthstar", "nameletter", "deity", "colors", "days"}
 SYNTHESIS = frozenset(MODULES)
 # New cards (D93) are offered only once their library text may be served: drafts show in
 # development, and the live site gets the card when the owner approves the review sheet.
-GATED = {"aims": ("aims",)}
+GATED = {"aims": ("aims",), "desire": ("desire",)}
+# Opt-in cards (D93): never in the default stream and never a card image; the person asks for them.
+OPT_IN = frozenset({"desire"})
 PROMPT_VERSION = "library@1"
 ORDINAL = {1: "first", 2: "second", 3: "third", 4: "fourth"}
 Master = Mapping[str, Any]
@@ -320,6 +323,38 @@ def chakras(m: Master, lib: Library) -> dict[str, Any]:
     )
 
 
+def desire(m: Master, lib: Library) -> dict[str, Any]:
+    """Desire and creativity (D93, opt-in): style, never a score."""
+    d = m.get("desire")
+    if d is None:
+        return unavailable("desire", "Desire and creativity")
+    t = lib.get("desire", "text")
+    entries, lines = [], []
+    for facet in ("draws", "pursues", "feels"):
+        f = d.get(facet)
+        if f:
+            e = lib.get("desire", facet, f["element"])
+            entries.append({"ref": facet, "title": e["title"], "text": e["line"], "tags": [f["planet"]]})
+            lines.append(e["line"])
+    if d.get("where"):
+        w = lib.get("desire", "where")
+        lead = d["where"]["lead"]
+        text = _join(*(w[str(h)] for h in lead)) if lead else w["none"]
+        entries.append({"ref": "where", "title": w["title"], "text": text, "tags": []})
+        lines.append(text)
+    tending = lib.get("desire", "tending")[d["sacral"]["class"]] if d.get("sacral") else ""
+    return _card(
+        "desire",
+        t["headline"],
+        _join(*lines[:2]),
+        _join(t["intro"], *lines, tending, t["note"]),
+        [_sec("try_this", [tending] if tending else [])],
+        [f"{p}.sign" for p in ("venus", "mars", "moon")],
+        m,
+        entries,
+    )
+
+
 # ---------- Constellation III: your path ----------
 
 
@@ -548,6 +583,7 @@ BUILDERS: dict[str, Callable[[Master, Library], dict[str, Any]]] = {
     "elements": elements,
     "doshas": doshas,
     "chakras": chakras,
+    "desire": desire,
     "motive": motive,
     "season": season,
     "growth": growth,
@@ -561,6 +597,11 @@ BUILDERS: dict[str, Callable[[Master, Library], dict[str, Any]]] = {
 def offered(lib: Library) -> tuple[str, ...]:
     """The modules this server serves: every card, minus new ones whose text is still a draft here."""
     return tuple(mod for mod in MODULES if mod not in GATED or lib.servable(*GATED[mod]))
+
+
+def default_plan(lib: Library) -> tuple[str, ...]:
+    """What a dashboard gets without asking: every served card except the opt-in ones."""
+    return tuple(mod for mod in offered(lib) if mod not in OPT_IN)
 
 
 def build(module: str, master: Master, lib: Library) -> dict[str, Any]:

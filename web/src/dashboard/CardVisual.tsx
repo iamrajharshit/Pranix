@@ -129,6 +129,23 @@ export default function CardVisual({ id, m, name }: { id: string; m: Master; nam
     }
     case "growth":
       return <svg width="220" height="88" viewBox="0 0 220 88" aria-hidden="true"><path d="M10 78 Q 70 70 100 46 T 210 10" fill="none" stroke="#6FD6C9" strokeWidth="2" strokeDasharray="5 5" /><circle cx="10" cy="78" r="4" fill="#6FD6C9" /><circle cx="100" cy="46" r="5" fill="#6FD6C9" className="pulse" /><circle cx="210" cy="10" r="6" fill="#F4C566" className="tw" /></svg>;
+    case "desire": {
+      const d = m.desire;
+      if (!d) return null;
+      const rows = [["Draws", d.draws], ["Pursues", d.pursues], ["Feels", d.feels]] as const;
+      return (
+        <div role="img" aria-label={`Desire and creativity: ${rows.filter(([, f]) => f).map(([k, f]) => `${k.toLowerCase()} ${f!.element.toLowerCase()} (${f!.planet})`).join(", ")}`}
+          style={{ display: "flex", gap: 14, justifyContent: "center", alignItems: "flex-end", width: "100%" }}>
+          {rows.filter(([, f]) => f).map(([k, f]) => (
+            <div key={k} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+              <span style={{ width: 26, height: 26, borderRadius: "50%", background: ELEMENT_COLOR[f!.element], boxShadow: `0 0 14px ${ELEMENT_COLOR[f!.element]}` }} />
+              <span style={{ fontSize: 12, color: "#fff", fontWeight: 600 }}>{k}</span>
+              <span style={{ fontSize: 11, color: "var(--text2)" }}>{f!.element} · {f!.planet}</span>
+            </div>
+          ))}
+        </div>
+      );
+    }
     case "aims": {
       const a = m.aims;
       if (!a) return null;
