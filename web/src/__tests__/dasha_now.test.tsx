@@ -35,6 +35,22 @@ describe("Dasha now", () => {
     // No past or future periods: only one Mahadasha, Saturn's (next) never appears as a row.
     expect(screen.queryByText(/Saturn Mahadasha/)).toBeNull();
   });
+  it("says clearly when no period is certain, instead of five empty rows", async () => {
+    const none = { as_of: LEVELS.as_of, levels: [
+      { level: 1, name: "Mahadasha", certain: false, lord: null, possible: ["Jupiter", "Saturn"] },
+      ...[2, 3, 4, 5].map((n) => ({ level: n, name: "x", certain: false, lord: null, possible: [] })),
+    ] };
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify(none), { status: 200, headers: { "content-type": "application/json" } }));
+    const add = vi.fn();
+    render(<DashaTimeline profileId="p1" onExpired={() => {}} onAddTime={add} unknownTime />);
+    await waitFor(() => expect(screen.getByRole("note")).toBeTruthy());
+    expect(screen.getByText("Your periods are not certain from the birth details given, so they are left out.")).toBeTruthy();
+    expect(screen.getByText("Your main period is Jupiter or Saturn, depending on your birth time.")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Your Dasha periods now" })).toBeNull();
+    expect(screen.queryByText(/current chain/)).toBeNull();
+    screen.getByRole("button", { name: "Add a birth time" }).click();
+    expect(add).toHaveBeenCalled();
+  });
   it("asks for the chart again when it has expired", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ code: "CHART_EXPIRED", title: "x" }), { status: 410, headers: { "content-type": "application/problem+json" } }));
     const onExpired = vi.fn();

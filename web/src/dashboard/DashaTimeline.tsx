@@ -41,7 +41,7 @@ function Row({ l, now }: { l: DashaNowLevel; now: number }) {
   );
 }
 
-export default function DashaTimeline({ profileId, onExpired }: { profileId: string; onExpired(): void }) {
+export default function DashaTimeline({ profileId, onExpired, onAddTime, unknownTime = false }: { profileId: string; onExpired(): void; onAddTime?(): void; unknownTime?: boolean }) {
   const [levels, setLevels] = useState<DashaNowLevel[] | null>(null);
   const [err, setErr] = useState("");
 
@@ -72,14 +72,24 @@ export default function DashaTimeline({ profileId, onExpired }: { profileId: str
         <strong style={{ font: "600 24px var(--serif)", color: "#fff" }}>Your periods now (Vimshottari Dasha)</strong>
         <span style={{ fontSize: 14, lineHeight: 1.55, color: "var(--muted)" }}>The periods running today, from the longest to the shortest. Each one sits inside the one above it.</span>
       </div>
-      <ol className="dnow-list" aria-label="Your Dasha periods now">
-        {levels.map((l) => <Row key={l.level} l={l} now={now} />)}
-      </ol>
+      {named.length === 0 ? (
+        // Nothing certain (an unknown or rough birth time on a period boundary): one clear note,
+        // in the Today card's words, instead of five identical "not certain" rows.
+        <div role="note" className="dnow-none">
+          <strong>Your periods are not certain from the birth details given, so they are left out.</strong>
+          {levels[0].possible && levels[0].possible.length === 2 && <span>Your main period is {levels[0].possible[0]} or {levels[0].possible[1]}, depending on your birth time.</span>}
+          {unknownTime && onAddTime && <button type="button" className="btn btn-ghost btn-sm" onClick={onAddTime}>Add a birth time</button>}
+        </div>
+      ) : (
+        <ol className="dnow-list" aria-label="Your Dasha periods now">
+          {levels.map((l) => <Row key={l.level} l={l} now={now} />)}
+        </ol>
+      )}
       <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6, fontSize: 14, lineHeight: 1.55, color: "var(--text2)" }}>
         {named.length > 0 && <li>Your current chain: {named.map((l) => l.lord).join(" → ")}.</li>}
         <li>Periods describe themes to reflect on, not events. Dates use a year of 365.25 days.</li>
         {shift >= 1 && <li>With the birth time you gave, these dates can move by about {shift} {shift === 1 ? "day" : "days"} either way.</li>}
-        {someUnsure && <li>A period is named only when it is the same across your birth time's margin. The shortest ones change within minutes of birth time, so they need an exact birth minute.</li>}
+        {someUnsure && named.length > 0 && <li>A period is named only when it is the same across your birth time's margin. The shortest ones change within minutes of birth time, so they need an exact birth minute.</li>}
       </ul>
     </div>
   );

@@ -132,7 +132,7 @@ export default function ChartsSection({ m, profileId, tab, setTab, selected, set
         <button type="button" role="tab" className="tab" aria-selected={tab === "dasha"} onClick={() => changeTab("dasha")}>Dasha now</button>
       </div>
 
-      {tab === "dasha" ? <DashaTimeline profileId={profileId} onExpired={onExpired} /> : (
+      {tab === "dasha" ? <DashaTimeline profileId={profileId} onExpired={onExpired} onAddTime={onAddTime} unknownTime={!known} /> : (
         <div className="chart-card">
           {known && m.d1.lagna ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>

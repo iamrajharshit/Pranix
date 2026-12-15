@@ -37,10 +37,12 @@ def test_exact_time_shows_three_certain_levels_and_the_tara() -> None:
 
 def test_never_deeper_than_pratyantar_and_matches_the_main_chain() -> None:
     m = _m()
-    assert len(m["dasha"]["active_chain"]) == 5 and len(m["today"]["periods"]) <= 3
+    assert len(m["today"]["periods"]) <= 3
     # Same day for both, so the certain levels are the start of the main chain.
     same = compute(SAMPLE, DAY)
-    assert [p["lord"] for p in same["today"]["periods"]] == [p["lord"] for p in same["dasha"]["active_chain"][:3]]
+    card, chain = [p["lord"] for p in same["today"]["periods"]], [p["lord"] for p in same["dasha"]["active_chain"]]
+    n = min(len(card), len(chain))
+    assert n >= 1 and card[:n] == chain[:n]  # both certain-only, so they never disagree
 
 
 @pytest.mark.parametrize(("accuracy", "levels"), [("exact", 3), ("approx_30m", 2), ("approx_1h", 1)])
@@ -260,3 +262,19 @@ def test_dasha_now_agrees_with_the_today_card() -> None:
     tab = [x["lord"] for x in _now_chain() if x["certain"]]
     card = [p["lord"] for p in compute(SAMPLE, DAY, DAY, "UTC")["today"]["periods"]]
     assert tab[: len(card)] == card
+
+
+@pytest.mark.parametrize("acc", ["exact", "approx_5m", "approx_30m", "approx_1h"])
+def test_the_ai_sees_only_certain_dasha_levels(acc: str) -> None:
+    """The AI reads the Master JSON's chain (season card, facts, knowledge), never /dasha; that
+    chain is certain-only too, so no reading can name a period Today or the Dasha tab hides."""
+    from pranix.ephemeris import dasha
+
+    m = compute(replace(SAMPLE, time_accuracy=acc), AS_OF)
+    at = dasha.instant(datetime(2026, 12, 14, tzinfo=UTC))
+    tab = [
+        x["lord"]
+        for x in today_card.now_chain(load_ruleset(), today_basis(replace(SAMPLE, time_accuracy=acc)), at)
+        if x["certain"]
+    ]
+    assert [p["lord"] for p in m["dasha"]["active_chain"]] == tab

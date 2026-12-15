@@ -78,8 +78,8 @@ def dasha_periods(
 @router.get("/v1/profiles/{profile_id}/dasha/now")
 def dasha_now(request: Request, profile_id: str) -> dict[str, Any]:
     """The Dasha tab (owner, 15 Dec 2026): only the chain running now, five levels at most, each
-    named only when certain across the birth time's margin. The full timeline stays available at
-    /dasha for the engine and the AI's context."""
+    named only when certain across the birth time's margin. /dasha (the full timeline) is no
+    longer used by the screen; the AI reads the Master JSON's certain-only chain, never /dasha."""
     item = _chart(request, profile_id)
     if item.today is None:
         raise ProblemError(410, "CHART_EXPIRED", "This chart is no longer held on the server. It will be recalculated.")

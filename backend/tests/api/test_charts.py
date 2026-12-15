@@ -106,7 +106,7 @@ def test_an_old_chart_lives_in_the_second_cycle(c: TestClient) -> None:
     assert r.status_code == 201
     m, pid = r.json()["master"], r.json()["profile_id"]
     chain = m["dasha"]["active_chain"]
-    assert chain and len(chain) == 5 and chain[0]["cycle"] == 2
+    assert chain and 1 <= len(chain) <= 5 and chain[0]["cycle"] == 2  # certain levels only (D93)
     now = c.get(f"/v1/profiles/{pid}/dasha").json()
     assert len(now) == 9 and all(p["cycle"] == 2 for p in now) and sum(p["contains_now"] for p in now) == 1
     first = c.get(f"/v1/profiles/{pid}/dasha", params={"cycle": 1}).json()

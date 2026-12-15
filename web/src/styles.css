@@ -136,6 +136,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .dnow-track > span { display: block; height: 100%; border-radius: 999px; }
 .dnow.unsure { grid-template-areas: "level unsure unsure unsure" "level dates dates dates"; border-style: dashed; border-color: rgba(255,255,255,.16); background: transparent; }
 .dnow-unsure { grid-area: unsure; font: 500 14px var(--sans); color: var(--text2); }
+.dnow-none { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px 18px; border-radius: 16px;
+  border: 1px dashed rgba(214,182,110,.4); font-size: 14px; line-height: 1.55; color: var(--text2); }
+.dnow-none strong { font-weight: 500; color: #fff; }
 @media (max-width: 600px) {
   .dnow { grid-template-columns: 1fr auto; grid-template-areas: "level left" "lord lord" "dates dates" "track track"; row-gap: 6px; }
   .dnow.unsure { grid-template-areas: "level level" "unsure unsure" "dates dates"; }
