@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Board 6: the dashboard. Charts first, then the cards in four constellations (D93: up to sixteen), streamed over
 // SSE. Opening a card flips it into a full-page reading with its own history entry.
+import Opening from "../components/Opening";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError } from "../api/client";
 import { streamGroup, type StreamGroup } from "../api/sse";
@@ -215,7 +216,7 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
     );
   }
   if (failed) return <div><TopBar /><Resting onRetry={() => { setFailed(false); onProfile(null); }} /></div>;
-  if (!profile) return <div><TopBar /><main className="wrap"><p className="lead" role="status">Opening your map…</p></main></div>;
+  if (!profile) return <div><TopBar /><main className="wrap"><Opening /></main></div>;
 
   const m = profile.master;
   const known = m.meta.birth_time_known;

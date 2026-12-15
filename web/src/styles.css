@@ -67,6 +67,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .badge-ask .dots::after { content: "…"; display: inline-block; width: 1.2em; text-align: left; animation: askdots 1.2s steps(4) infinite; overflow: hidden; vertical-align: bottom; }
 @keyframes askdots { from { width: 0; } to { width: 1.2em; } }
 @media (prefers-reduced-motion: reduce) { .badge-ask .dots::after { animation: none; } }
+.opening .dots::after { content: "…"; display: inline-block; width: 1.2em; text-align: left; animation: askdots 1.4s steps(4) infinite; overflow: hidden; vertical-align: bottom; }
 .chipbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px;
   border: 1px solid rgba(255,255,255,.26); background: rgba(255,255,255,.04); color: #e2def7; font: 500 13px var(--sans); cursor: pointer; }
 .chipbtn:hover { border-color: var(--gold); color: var(--gold-l); }
