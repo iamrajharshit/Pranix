@@ -142,8 +142,8 @@ export interface paths {
         /**
          * Dasha Now
          * @description The Dasha tab (owner, 15 Dec 2026): only the chain running now, five levels at most, each
-         *     named only when certain across the birth time's margin. The full timeline stays available at
-         *     /dasha for the engine and the AI's context.
+         *     named only when certain across the birth time's margin. /dasha (the full timeline) is no
+         *     longer used by the screen; the AI reads the Master JSON's certain-only chain, never /dasha.
          */
         get: operations["dasha_now_v1_profiles__profile_id__dasha_now_get"];
         put?: never;
