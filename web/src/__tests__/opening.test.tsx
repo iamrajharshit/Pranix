@@ -1,17 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The "Opening your map" screen (owner, 15 Dec 2026): a light astrolabe, no images, still the same message.
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+// The opening screen (owner, 15 Dec 2026): constellations drawn star to star; no images.
+import { act, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import Opening from "../components/Opening";
-import { PLANET_COLOR } from "../dashboard/config";
+
+afterEach(() => vi.useRealTimers());
 
 describe("Opening", () => {
-  it("says what is happening and draws the nine planets, with no images", () => {
+  it("tells screen readers what is happening, and draws Saptarishi first", () => {
     const { container } = render(<Opening />);
-    expect(screen.getByRole("status").textContent).toContain("Opening your map");
-    const fills = [...container.querySelectorAll("circle")].map((c) => c.getAttribute("fill"));
-    for (const p of ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"]) expect(fills).toContain(PLANET_COLOR[p]);
+    expect(screen.getByRole("status").textContent).toBe("Opening your map");
+    expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    expect(container.textContent).toContain("SAPTARISHI · URSA MAJOR");
+    expect(container.querySelectorAll("line.cline")).toHaveLength(7);
     expect(container.querySelectorAll("img, image")).toHaveLength(0);
-    expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true"); // decoration: the text says it
+  });
+  it("moves on to Krittika and Mriga, and changes its line", () => {
+    vi.useFakeTimers();
+    const { container } = render(<Opening />);
+    expect(container.textContent).toContain("Gathering your stars");
+    act(() => { vi.advanceTimersByTime(7000); });
+    expect(container.textContent).toContain("KRITTIKA · THE PLEIADES");
+    act(() => { vi.advanceTimersByTime(7000); });
+    expect(container.textContent).toContain("MRIGA · ORION");
+    expect(container.textContent).not.toContain("Gathering your stars");
   });
 });
