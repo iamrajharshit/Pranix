@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Master JSON builder: meta, identity, nakshatra, naming, d1, d9, purpose, ishta_devta, colors,
-days, elements, doshas, chakras, dasha, aims, desire, tree, today, facts, flags.
+days, elements, doshas, chakras, dasha, aims, desire, tree, today, partnership, facts, flags.
 
 Unknown birth time follows the certain-only rule (D56): the chart is computed at the start
 (00:00:00) and end (23:59:59) of the local birth day; a value is published only when both
@@ -22,11 +22,13 @@ from typing import Any, Literal
 
 from .. import __version__
 from . import aims, allies, angles, charts, dasha, desire, facts, heuristics, swe
+from . import partnership as partnership_card
 from . import today as today_card
 from .ruleset import Ruleset, load_ruleset, load_table
 from .timeconv import BirthTimeError, day_bounds_utc, julian_day_ut, to_utc
 
-SCHEMA_VERSION = "1.5.0"  # 1.1: minute flags (D83); 1.2: aims; 1.3: desire; 1.4: tree; 1.5: today (D93)
+# 1.1: minute flags (D83); 1.2: aims; 1.3: desire; 1.4: tree; 1.5: today (D93); 1.6: partnership (D94)
+SCHEMA_VERSION = "1.6.0"
 NEAR_TOL = 0.01
 NEAR_TOL_LAGNA = 0.25
 # D83 (owner, 26 Nov 2026): the margin each stated accuracy gets; not stated counts as exact
@@ -88,6 +90,7 @@ def compute(inp: BirthInput, as_of: date, today: date | None = None, tz: str | N
     mode = swe.init()
     out = _known(rs, inp, as_of, mode) if inp.birth_time_known else _unknown(rs, inp, as_of, mode)
     out["today"] = today_card.today(rs, today_basis(inp), today or as_of, tz or inp.tz)
+    out["partnership"] = partnership_card.partnership(rs, _partnership_samples(inp))  # D94
     return out
 
 
@@ -130,6 +133,7 @@ def _meta(rs: Ruleset, inp: BirthInput, snap: _Snapshot, mode: str) -> dict[str,
                     desire.DESIRE,
                     allies.TREE,
                     today_card.TODAY,
+                    partnership_card.PARTNERSHIP,
                 )
             )
         ],
@@ -224,6 +228,30 @@ def _noon(inp: BirthInput, start: _Snapshot, end: _Snapshot) -> _Snapshot:
 def _day_ends(inp: BirthInput, day: date) -> tuple[_Snapshot, _Snapshot]:
     start, end = day_bounds_utc(day, inp.tz)
     return _snap_utc(inp, start), _snap_utc(inp, end)
+
+
+def _partnership_samples(inp: BirthInput) -> list[tuple[list[swe.Body], float | None]]:
+    """D94: (bodies, ascendant) across the birth time's margin, both ends and every twenty minutes
+    between; with an unknown time, the whole birth day and no ascendant (the rising sign is never
+    certain then)."""
+    step = timedelta(minutes=load_table(partnership_card.PARTNERSHIP).data["sample_minutes"])
+    if inp.birth_time_known:
+        mid = _snap(inp, inp.local_datetime).utc
+        w = timedelta(minutes=window_minutes(inp))
+        start, end, with_asc = mid - w, mid + w, True
+    else:
+        start, end = day_bounds_utc(inp.local_datetime.date(), inp.tz)
+        with_asc = False
+    times, t = [], start
+    while t < end:
+        times.append(t)
+        t += step
+    times.append(end)
+    if inp.birth_time_known:
+        times.append(mid)
+        times.sort()
+    snaps = [_snap_utc(inp, x) for x in times]
+    return [(s.bodies, s.asc if with_asc else None) for s in snaps]
 
 
 def _snap_utc(inp: BirthInput, utc: datetime) -> _Snapshot:

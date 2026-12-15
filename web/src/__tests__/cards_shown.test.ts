@@ -10,6 +10,7 @@ describe("which cards the dashboard shows", () => {
     expect(shownCard("desire", [])).toBe(false);
     expect(shownCard("tree", [])).toBe(false);
     expect(shownCard("today", [])).toBe(false);
+    expect(shownCard("partnership", [])).toBe(false);
   });
   it("the desire card is opt-in and remembered only in this browser", () => {
     expect(OPT_IN.has("desire")).toBe(true);

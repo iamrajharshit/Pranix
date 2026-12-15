@@ -59,6 +59,9 @@ def _planets(module: str, m: Mapping[str, Any]) -> list[str]:
         return [p for g in a["groups"] if g["aim"] in a["lead"] for p in g["planets"]][:4]
     if module == "deity" and m.get("ishta_devta"):
         return [m["ishta_devta"]["deciding_planet"]]
+    if module == "partnership":  # the partner planet's notes, when certain (D94)
+        partner = (m.get("partnership") or {}).get("partner")
+        return [partner["planet"]] if partner else []
     if module == "today" and m.get("today"):  # the deepest certain period's planet
         return [p["lord"] for p in m["today"]["periods"]][-1:]
     if module in ("colors", "days"):

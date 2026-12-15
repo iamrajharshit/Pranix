@@ -10,9 +10,9 @@ async function axe(page: Page) {
   expect(serious.map((v) => `${v.id}: ${v.nodes.length} nodes`)).toEqual([]);
 }
 
-// Twelve cards plus Four aims of life, Your sacred tree and Today (D93; Desire and creativity is opt-in). The test server serves library drafts, so cards still
+// Twelve cards plus Four aims of life, Your sacred tree, Today (D93) and Love and partnership (D94); Desire and creativity is opt-in. The test server serves library drafts, so cards still
 // in review show here; the live site shows them only once the owner approves their text.
-const CARDS = 15;
+const CARDS = 16;
 
 test("guest reaches a complete dashboard and every screen passes axe", async ({ page }) => {
   await page.goto("/");
@@ -55,7 +55,9 @@ test("guest reaches a complete dashboard and every screen passes axe", async ({ 
   await expect(page.locator("#card-desire")).toHaveCount(0);
   await page.locator("#optin-desire").getByRole("button", { name: "Show this card" }).click();
   await expect(page.locator("#card-desire").getByRole("img", { name: /Desire and creativity: draws earth \(Venus\)/ })).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator("#g2 article.card")).toHaveCount(4);
+  await expect(page.locator("#g2 article.card")).toHaveCount(5);
+  // D94: Love and partnership, shown by default before Desire; the sample's exact time settles all three parts.
+  await expect(page.locator("#card-partnership").getByRole("img", { name: "Love and partnership: partner Venus; bond Pisces; steady Aries" })).toBeVisible();
   await page.locator("#card-desire").getByRole("button", { name: "Hide" }).click();
   await expect(page.locator("#card-desire")).toHaveCount(0);
   await expect(page.locator("#optin-desire")).toBeVisible();

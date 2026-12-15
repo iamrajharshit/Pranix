@@ -130,6 +130,33 @@ export default function CardVisual({ id, m, name }: { id: string; m: Master; nam
     }
     case "growth":
       return <svg width="220" height="88" viewBox="0 0 220 88" aria-hidden="true"><path d="M10 78 Q 70 70 100 46 T 210 10" fill="none" stroke="#6FD6C9" strokeWidth="2" strokeDasharray="5 5" /><circle cx="10" cy="78" r="4" fill="#6FD6C9" /><circle cx="100" cy="46" r="5" fill="#6FD6C9" className="pulse" /><circle cx="210" cy="10" r="6" fill="#F4C566" className="tw" /></svg>;
+    case "partnership": {
+      // Three gems on a gold thread, like the Dasha tab: the partner planet, then the bond's sign
+      // and the sign that keeps it steady (coloured by element). A dashed ring where not certain.
+      const p = m.partnership;
+      if (!p) return null;
+      const ELEMENT_OF = ["Fire", "Earth", "Air", "Water"];
+      const SIGNS = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"];
+      const signColour = (s: string) => ELEMENT_COLOR[ELEMENT_OF[SIGNS.indexOf(s) % 4]];
+      const nodes = [
+        { label: "Partner", value: p.partner?.planet, colour: p.partner ? PLANET_COLOR[p.partner.planet] : "" },
+        { label: "Bond", value: p.bond?.sign, colour: p.bond ? signColour(p.bond.sign) : "" },
+        { label: "Steady", value: p.bond?.second_sign, colour: p.bond ? signColour(p.bond.second_sign) : "" },
+      ];
+      const aria = "Love and partnership: " + nodes.map((n) => `${n.label.toLowerCase()} ${n.value ?? "not certain"}`).join("; ");
+      return (
+        <div role="img" aria-label={aria} style={{ position: "relative", display: "flex", justifyContent: "space-around", alignItems: "flex-start", width: "100%", maxWidth: 300 }}>
+          <span aria-hidden="true" style={{ position: "absolute", left: "16%", right: "16%", top: 15, height: 2, background: "rgba(214,182,110,.35)" }} />
+          {nodes.map((n) => (
+            <div key={n.label} style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, width: 80 }}>
+              {n.value ? <span style={gem(n.colour, 32)} /> : <span style={{ width: 32, height: 32, borderRadius: "50%", border: "1.5px dashed rgba(214,182,110,.6)", background: "#0e0e2b" }} />}
+              <span style={{ fontSize: 12, color: "#fff", fontWeight: 600 }}>{n.value ?? "Not certain"}</span>
+              <span style={{ fontSize: 11, color: "var(--text2)" }}>{n.label}</span>
+            </div>
+          ))}
+        </div>
+      );
+    }
     case "desire": {
       const d = m.desire;
       if (!d) return null;

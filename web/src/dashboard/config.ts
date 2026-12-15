@@ -6,8 +6,8 @@ export interface Group { id: string; numeral: string; title: string; accent: str
 export const GROUPS: Group[] = [
   { id: "g1", numeral: "I", title: "Who you are", accent: "#F4C566", blurb: "Your rising sign, Moon and Sun, the star you were born under, its naming syllable, and a card for today.",
     cards: [{ id: "identity", label: "Who you are" }, { id: "birthstar", label: "Birth star" }, { id: "nameletter", label: "Naming syllable" }, { id: "today", label: "Today" }] },
-  { id: "g2", numeral: "II", title: "Your nature", accent: "#6FD6C9", blurb: "The elements, body-mind tendencies and energy centres your chart leans towards.",
-    cards: [{ id: "elements", label: "Elemental nature" }, { id: "doshas", label: "Body-mind tendencies" }, { id: "chakras", label: "Energy centres" }, { id: "desire", label: "Desire and creativity" }] },
+  { id: "g2", numeral: "II", title: "Your nature", accent: "#6FD6C9", blurb: "The elements, body-mind tendencies and energy centres your chart leans towards, and how you bond.",
+    cards: [{ id: "elements", label: "Elemental nature" }, { id: "doshas", label: "Body-mind tendencies" }, { id: "chakras", label: "Energy centres" }, { id: "partnership", label: "Love and partnership" }, { id: "desire", label: "Desire and creativity" }] },
   { id: "g3", numeral: "III", title: "Your path", accent: "#A99CFF", blurb: "What drives you, the season of life you are in, where you can grow and the aims of life your chart favours.",
     cards: [{ id: "motive", label: "Core motive" }, { id: "season", label: "Life season now" }, { id: "growth", label: "Growth edges" }, { id: "aims", label: "Four aims of life" }] },
   { id: "g4", numeral: "IV", title: "Your allies", accent: "#F2A6C0", blurb: "Your deity, colours, days and tree: traditional companions for reflection.",
@@ -18,7 +18,7 @@ export const ORDER = GROUPS.flatMap((g) => g.cards.map((c) => ({ ...c, group: g 
 
 /** New cards (D93) are shown only when the server's plan includes them: a card whose library text
  *  is still in review is not served on the live site, so it must not sit there as a skeleton. */
-export const NEW_CARDS = new Set(["aims", "desire", "tree", "today"]);
+export const NEW_CARDS = new Set(["aims", "desire", "tree", "today", "partnership"]);
 /** Opt-in cards (D93): loaded only after the person taps Show; never a share image. */
 export const OPT_IN = new Set(["desire"]);
 const OPT_KEY = "pranix.optin.desire";
@@ -46,6 +46,8 @@ export const HOW: Record<string, string> = {
   motive: "From your soul planet (Atmakaraka) and the Rahu-Ketu axis.",
   season: "From the Vimshottari Dasha periods running today.",
   growth: "From quieter energy centres, the Rahu axis and your soul planet's challenge.",
+  // D94 E5: the only place the Jaimini terms appear (never card text or the AI's facts).
+  partnership: "Built from two classical techniques: the planet at the lowest degree within its sign (the Darakaraka) for the partner you resonate with, and the arudha of the twelfth house (the Upapada) for the bond. A tradition to reflect with, not a forecast.",
   desire: "Venus (what draws you), Mars (how you pursue) and the Moon (how you feel it), each read by its sign's element, and the houses of desire. Style, never a score.",
   aims: "Each aim of life owns three houses (dharma, artha, kama, moksha). We count the planets in each group: our own heuristic, not a classical measure.",
   deity: "Jaimini method: soul planet, its navamsa sign, the twelfth sign from it, and the planet that decides it.",

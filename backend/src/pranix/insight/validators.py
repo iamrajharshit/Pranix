@@ -23,9 +23,17 @@ FEAR = re.compile(
     r"\b(doom\w*|curse\w*|cursed|death|die|dying|disaster\w*|catastroph\w*|danger\w*|"
     r"bad luck|unlucky|lucky|misfortune|punish\w*|evil|malefic|afflict\w*|dosha remed\w*|must wear|"
     r"you will (?:suffer|fail|lose)|"
-    r"vipat\w*|(?:nai|ni|na)dhana\w*)\b",  # tara names meaning danger and death, any spelling (D93, A5, E2)
+    r"vipat\w*|(?:nai|ni|na)dhana\w*|"  # tara names meaning danger and death, any spelling (D93, A5, E2)
+    # D94 A7: relationship fears. "affair" singular only (approved text says "affairs" = matters);
+    # "separation"/"separated" only ("separate what belongs to you" is approved practice text).
+    r"manglik\w*|mangal ?dosha|kuja ?dosha|divorc\w*|separation|separated|cheat\w*|unfaithful\w*|"
+    r"affair|extra-?marital|delayed marriage)\b"
+    # "guarantee" in any form, except after "not" or "never" (the Power colours card: "not guarantees")
+    r"|(?<!\bnot )(?<!\bnever )\bguarantee\w*",
     re.I,
 )
+# D94 A6: the Jaimini terms stay in the how-it-works note only, never in card text or AI output.
+JARGON = re.compile(r"\b(darakaraka|upapada)\w*", re.I)
 MEDICAL = re.compile(
     r"\b(diagnos\w*|cure\w*|treat(?:ment|s|ed)?|disease\w*|illness\w*|disorder\w*|medicin\w*|"
     r"medication\w*|dosage|prescri\w*|symptom\w*|therapy|"
@@ -66,6 +74,8 @@ def check_text(field: str, text: str) -> None:
         raise GuardrailError("NO_NUMERALS", field)
     if FEAR.search(text):
         raise GuardrailError("FEAR_LEXICON", field)
+    if JARGON.search(text):
+        raise GuardrailError("JARGON", field)
     if MEDICAL.search(text):
         raise GuardrailError("MEDICAL_LEXICON", field)
     if EXPLICIT.search(text):

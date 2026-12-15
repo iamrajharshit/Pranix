@@ -26,6 +26,7 @@ FILES = (
     "desire",
     "tree",
     "today",
+    "partnership",
 )
 # Deeper knowledge behind the readings (D80), drafted by Gemma and reviewed field by field by the owner.
 # Optional: a kind with no file yet simply has no entries.

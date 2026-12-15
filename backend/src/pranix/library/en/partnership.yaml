@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# APPROVED library for the Love and partnership card (D94): owner review sheets v1 and v2, 15 Dec 2026.
+# Words for any partner and any kind of committed bond: never a gender, never marriage assumed, never
+# a forecast. "Darakaraka" and "Upapada" appear only in the how-it-works note (web HOW, E5).
+text:
+  status: approved
+  headline: "Love and partnership"
+  intro: "This card reflects how you bond: the partner you resonate with, how commitment takes shape for you and what keeps a bond steady. It speaks of tendencies to reflect on, not of any one person or outcome."
+  no_bond: "How commitment takes shape and what keeps a bond steady need a closer birth time, so those parts are left out."
+  no_partner: "The partner you resonate with sits near a boundary for the birth time given, so that part is left out."
+  none: "This card reads where the planets stood at the moment of your birth, which a birth date alone cannot settle. Even an approximate time, within an hour, usually shows the partner you resonate with."
+  none_imprecise: "Your birth time sits near a planetary boundary, so this card needs a closer birth time to settle."
+  titles: {partner: "The partner you resonate with", bond: "How commitment takes shape", sustain: "What keeps a bond steady"}
+partner:
+  Sun: {status: approved, line: "You are drawn to a partner with warmth, self-respect and a clear sense of purpose, someone who stands tall and lets you do the same."}
+  Moon: {status: approved, line: "You resonate with a partner who is caring and emotionally present, someone who notices how you feel and makes home feel safe."}
+  Mars: {status: approved, line: "You are drawn to a partner with energy and courage, someone direct and protective who meets life head on."}
+  Mercury: {status: approved, line: "You resonate with a partner who is curious and quick, someone you can talk with for hours and keep learning beside."}
+  Jupiter: {status: approved, line: "You are drawn to a partner with warmth and wisdom, someone generous and principled who helps you grow."}
+  Venus: {status: approved, line: "You resonate with a partner who brings beauty, gentleness and ease, someone who makes everyday life feel lovelier."}
+  Saturn: {status: approved, line: "You are drawn to a partner who is steady and dependable, someone patient and loyal who shows love through constancy."}
+bond:
+  Aries: {status: approved, line: "A committed bond that fits you is lively and honest, with room for new starts and shared adventures."}
+  Taurus: {status: approved, line: "Commitment takes shape for you through comfort and constancy: a settled home, shared pleasures and loyalty over time."}
+  Gemini: {status: approved, line: "A bond that fits you is full of conversation and play, where friendship and curiosity keep things fresh."}
+  Cancer: {status: approved, line: "Commitment takes shape for you around home and care, a bond that feels like family and shelter."}
+  Leo: {status: approved, line: "A bond that fits you is warm and openly affectionate, where each of you feels seen and appreciated."}
+  Virgo: {status: approved, line: "Commitment takes shape for you through small, practical acts of care and a shared way of keeping life in order."}
+  Libra: {status: approved, line: "A bond that fits you is a true partnership of equals, built on fairness, grace and give and take."}
+  Scorpio: {status: approved, line: "Commitment takes shape for you through depth and trust, a bond that grows stronger by sharing what matters most."}
+  Sagittarius: {status: approved, line: "A bond that fits you leaves room to grow, with shared ideals, learning and a sense of a journey together."}
+  Capricorn: {status: approved, line: "Commitment takes shape for you as something built together over time, with shared goals and steady effort."}
+  Aquarius: {status: approved, line: "A bond that fits you rests on friendship and respect for each other's freedom, with shared causes and ideas."}
+  Pisces: {status: approved, line: "Commitment takes shape for you through tenderness and imagination, a bond of kindness and quiet understanding."}
+sustain:
+  Aries: {status: approved, line: "What keeps a bond steady for you: honest words, shared activity and settling disagreements soon rather than letting them linger."}
+  Taurus: {status: approved, line: "What keeps a bond steady for you: shared meals, a comfortable home and patient, reliable routines."}
+  Gemini: {status: approved, line: "What keeps a bond steady for you: regular conversation, humour and making time to share your days."}
+  Cancer: {status: approved, line: "What keeps a bond steady for you: looking after each other, time with those you love and feeling safe to be open."}
+  Leo: {status: approved, line: "What keeps a bond steady for you: generous appreciation, celebrating each other and warmth that is shown openly."}
+  Virgo: {status: approved, line: "What keeps a bond steady for you: small daily kindnesses, sharing tasks and gentle, useful words."}
+  Libra: {status: approved, line: "What keeps a bond steady for you: fairness, courtesy and taking turns to listen and to be heard."}
+  Scorpio: {status: approved, line: "What keeps a bond steady for you: trust, honesty about what matters and keeping each other's confidences."}
+  Sagittarius: {status: approved, line: "What keeps a bond steady for you: shared ideals, learning together and keeping a sense of hope and adventure."}
+  Capricorn: {status: approved, line: "What keeps a bond steady for you: keeping promises, shared plans and patient effort through ordinary days."}
+  Aquarius: {status: approved, line: "What keeps a bond steady for you: friendship, respect for each other's space and open talk without judgement."}
+  Pisces: {status: approved, line: "What keeps a bond steady for you: kindness, quiet time together and a readiness to forgive."}
