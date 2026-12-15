@@ -26,7 +26,7 @@ describe("Dasha now", () => {
     expect(rows).toHaveLength(5);
     expect(rows[0].textContent).toContain("Jupiter");
     expect(rows[2].textContent).toContain("16 Aug 2026 to 1 Jan 2027");
-    expect(rows[3].textContent).toContain("Not certain for your birth time");
+    expect(rows[3].textContent).toContain("Not certain");
     expect(rows[3].textContent).toContain("Jupiter or Saturn, depending on your exact birth minute.");
     expect(rows[4].textContent).toContain("changes within minutes of birth time");
     expect(screen.getAllByRole("progressbar")).toHaveLength(3);

@@ -123,26 +123,43 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .pt td { padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,.07); color: #e2def7; }
 .pt tr.rowbtn { cursor: pointer; } .pt tr.rowbtn:hover td { background: rgba(255,255,255,.04); }
 .pt tr.on td { background: rgba(244,197,102,.14); }
-/* The Dasha tab (owner, 15 Dec 2026): the periods running now, one row per level, each inside the one above. */
-.dnow-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.dnow { display: grid; grid-template-columns: 96px 120px 1fr auto; grid-template-areas: "level lord dates left" "level track track track";
-  column-gap: 14px; row-gap: 8px; align-items: center; padding: 14px 16px; border-radius: 16px;
-  background: rgba(5,5,24,.45); border: 1px solid rgba(214,182,110,.22); }
+/* The Dasha tab (owner, 15 Dec 2026): the periods running now, one row per level. Every row has the
+   same width and grid; a gold thread runs down the left through each level's gem, so nesting reads
+   straight down instead of stepping sideways. */
+.dnow-list { list-style: none; margin: 0; padding: 4px 0; display: flex; flex-direction: column;
+  border-radius: 18px; background: rgba(5,5,24,.45); border: 1px solid rgba(214,182,110,.22); }
+.dnow { position: relative; display: grid; grid-template-columns: 28px 112px 120px 1fr auto;
+  grid-template-areas: "node level lord dates left" "node . track track track";
+  column-gap: 14px; row-gap: 8px; align-items: center; padding: 14px 20px; }
+.dnow + .dnow { border-top: 1px solid rgba(214,182,110,.12); }
+/* the thread: from the first gem down to the last, behind the nodes */
+.dnow::before { content: ""; position: absolute; left: 33px; top: 0; bottom: 0; width: 2px; background: rgba(214,182,110,.35); }
+.dnow:first-child::before { top: 50%; }
+.dnow:last-child::before { bottom: 50%; }
+.dnow-node { grid-area: node; grid-row: 1 / span 2; position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; }
+.dnow-ring { width: 14px; height: 14px; border-radius: 50%; border: 1.5px dashed rgba(214,182,110,.6); background: #0e0e2b; }
 .dnow-level { grid-area: level; font: 600 11px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
-.dnow-lord { grid-area: lord; display: flex; align-items: center; gap: 8px; font: 600 16px var(--sans); color: #fff; }
+.dnow-lord { grid-area: lord; font: 600 16px var(--sans); color: #fff; }
+.dnow-muted { font-weight: 500; font-size: 14px; color: var(--text2); }
 .dnow-dates { grid-area: dates; font-size: 13px; color: var(--muted); }
-.dnow-left { grid-area: left; font-size: 13px; color: var(--text2); white-space: nowrap; }
-.dnow-track { grid-area: track; height: 8px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; border: 1px solid rgba(214,182,110,.25); }
+.dnow-left { grid-area: left; font-size: 13px; color: var(--text2); white-space: nowrap; text-align: right; }
+.dnow-track { grid-area: track; height: 6px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
 .dnow-track > span { display: block; height: 100%; border-radius: 999px; }
-.dnow.unsure { grid-template-areas: "level unsure unsure unsure" "level dates dates dates"; border-style: dashed; border-color: rgba(255,255,255,.16); background: transparent; }
-.dnow-unsure { grid-area: unsure; font: 500 14px var(--sans); color: var(--text2); }
+.dnow.unsure { grid-template-areas: "node level lord dates dates"; }
+@media (max-width: 600px) {
+  .dnow { grid-template-columns: 24px 1fr auto; grid-template-areas: "node level left" "node lord lord" "node dates dates" "node track track";
+    column-gap: 12px; row-gap: 4px; padding: 14px 16px; }
+  .dnow::before { left: 27px; }
+  /* the gem sits beside the planet's name; the thread starts and ends at a gem's centre */
+  .dnow-node { grid-row: 2; }
+  .dnow:first-child::before { top: 46px; }
+  .dnow:last-child::before { bottom: auto; height: 46px; }
+  .dnow.unsure { grid-template-areas: "node level level" "node lord lord" "node dates dates"; }
+  .dnow-track { margin-top: 6px; }
+}
 .dnow-none { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 16px 18px; border-radius: 16px;
   border: 1px dashed rgba(214,182,110,.4); font-size: 14px; line-height: 1.55; color: var(--text2); }
 .dnow-none strong { font-weight: 500; color: #fff; }
-@media (max-width: 600px) {
-  .dnow { grid-template-columns: 1fr auto; grid-template-areas: "level left" "lord lord" "dates dates" "track track"; row-gap: 6px; }
-  .dnow.unsure { grid-template-areas: "level level" "unsure unsure" "dates dates"; }
-}
 .drow { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; border: 1px solid transparent; }
 .drow.now { background: rgba(244,197,102,.1); border-color: rgba(244,197,102,.45); }
 .drow.past { opacity: .6; }

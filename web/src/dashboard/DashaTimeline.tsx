@@ -10,16 +10,17 @@ import { shortDate, span } from "../lib/format";
 import { PLANET_COLOR } from "./config";
 import { gem, gemBar } from "./gem";
 
-const INDENT = 14;
-
+// All five rows share one width and one grid; a gold thread down the left joins them, each level's
+// gem sitting on it (owner, 15 Dec 2026: no sideways steps). A level that is not certain shows a
+// hollow ring on the thread.
 function Row({ l, now }: { l: DashaNowLevel; now: number }) {
-  const indent = { marginLeft: (l.level - 1) * INDENT };
   if (!l.certain || !l.lord || !l.end) {
     const between = l.possible && l.possible.length === 2 ? `${l.possible[0]} or ${l.possible[1]}, depending on your exact birth minute.` : "This level changes within minutes of birth time.";
     return (
-      <li className="dnow unsure" style={indent}>
+      <li className="dnow unsure">
+        <span className="dnow-node" aria-hidden="true"><span className="dnow-ring" /></span>
         <span className="dnow-level">{l.name}</span>
-        <span className="dnow-unsure">Not certain for your birth time</span>
+        <span className="dnow-lord dnow-muted">Not certain</span>
         <span className="dnow-dates">{between}</span>
       </li>
     );
@@ -29,9 +30,10 @@ function Row({ l, now }: { l: DashaNowLevel; now: number }) {
   const pct = Math.max(0, Math.min(100, ((now - s) / (e - s)) * 100));
   const colour = PLANET_COLOR[l.lord];
   return (
-    <li className="dnow" style={indent}>
+    <li className="dnow">
+      <span className="dnow-node" aria-hidden="true"><span style={gem(colour, 16, false)} /></span>
       <span className="dnow-level">{l.name}</span>
-      <span className="dnow-lord"><span style={gem(colour, 14, false)} />{l.lord}</span>
+      <span className="dnow-lord">{l.lord}</span>
       <span className="dnow-dates">{l.from_birth ? `From birth to ${shortDate(l.end)}` : `${shortDate(from)} to ${shortDate(l.end)}`}</span>
       <span className="dnow-track" role="progressbar" aria-label={`${l.lord} ${l.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
         <span style={{ width: `${pct}%`, ...gemBar(colour) }} />
