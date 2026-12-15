@@ -78,3 +78,44 @@ def today(rs: Ruleset, basis: Basis, day: date, tz: str) -> dict[str, Any]:
         "tara": tr,
         "colour": {"name": colour, "hex": colours["hex"][colour], "planet": planet},
     }
+
+
+LEVELS = ("Mahadasha", "Antardasha", "Pratyantar", "Sookshma", "Prana")
+
+
+def now_chain(rs: Ruleset, basis: Basis, at: Fraction) -> list[dict[str, Any]]:
+    """The Dasha tab (owner, 15 Dec 2026): only the periods running now, one per level, down to
+    prana. A level is named only when it is the same across the birth time's margin (D56, D93);
+    once a level is not certain, the ones inside it cannot be either. `shift_days`: how far the
+    dates can move across that margin (about 3.6 days per minute of birth time)."""
+    chains = [dasha.active_chain(rs, moon, birth, at, dasha.MAX_DEPTH) for moon, birth in basis.seeds]
+    middle = len(chains) // 2
+    out: list[dict[str, Any]] = []
+    certain = True
+    for level in range(dasha.MAX_DEPTH):
+        here = [c[level] if len(c) > level else None for c in chains]
+        found = [p for p in here if p is not None]
+        lords = list(dict.fromkeys(p.lord for p in found))
+        first_unsure = certain and not (len(found) == len(here) and len(lords) == 1)
+        certain = certain and len(found) == len(here) and len(lords) == 1
+        base = {"level": level + 1, "name": LEVELS[level], "certain": certain}
+        if certain:
+            p = here[middle]
+            assert p is not None
+            ends = [abs(x.end - p.end) for x in found]
+            starts = [] if p.from_birth else [abs(x.start - p.start) for x in found]
+            shift = max(ends + starts) / 86400
+            out.append(base | p.public_dict(now=at) | {"shift_days": round(float(shift))})
+        else:
+            # "A or B" only where it is sure: the first level that is not certain (the one above
+            # is), both found, and B straight after A in the Dasha order, so nothing lies between.
+            out.append(base | {"lord": None, "possible": lords if first_unsure and _next_to(rs, lords) else []})
+    return out
+
+
+def _next_to(rs: Ruleset, lords: list[str]) -> bool:
+    if len(lords) != 2:
+        return False
+    order, (a, b) = rs.dasha_order, lords
+    n = len(order)
+    return (order.index(a) + 1) % n == order.index(b) or (order.index(b) + 1) % n == order.index(a)

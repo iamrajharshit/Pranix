@@ -142,7 +142,7 @@ describe("ChartsSection with the Inspector on", () => {
     window.history.replaceState(null, "", "/dashboard");
     vi.spyOn(window, "fetch").mockImplementation(async (url) => {
       const u = String(url); calls.push(u);
-      if (u.includes("/dasha")) return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+      if (u.includes("/dasha")) return new Response(JSON.stringify({ as_of: "2026-12-15T00:00:00Z", levels: [] }), { status: 200, headers: { "content-type": "application/json" } });
       const chart = u.endsWith("/d9") ? "d9" : "d1";
       const set = (u.includes("unknown") ? U1 : sets[chart]);
       return new Response(JSON.stringify(set), { status: 200, headers: { etag: `"${chart}"`, "content-type": "application/json" } });
@@ -175,7 +175,7 @@ describe("ChartsSection with the Inspector on", () => {
     fireEvent.click(screen.getByRole("tab", { name: "D9 · Navamsa" }));
     expect(window.location.search).toBe("?inspect=d9.Jupiter");
     expect(await screen.findByText("Jupiter in your first house, in Libra, an enemy's sign.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "Dasha timeline" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Dasha now" }));
     expect(window.location.search).toBe("");
   });
   it("a deep link opens directly; a bad link is ignored; the set is fetched once per chart", async () => {
@@ -279,7 +279,7 @@ describe("the Reading tab (I6)", () => {
     vi.spyOn(window, "fetch").mockImplementation(async (url) => {
       const u = String(url); calls.push(u);
       if (u.includes("/inspect/reading")) return answer(u);
-      if (u.includes("/dasha")) return json([]);
+      if (u.includes("/dasha")) return json({ as_of: "2026-12-15T00:00:00Z", levels: [] });
       return new Response(JSON.stringify(u.endsWith("/d9") ? D9 : D1), { status: 200, headers: { etag: '"x"', "content-type": "application/json" } });
     });
   });
@@ -370,7 +370,7 @@ describe("the Reading tab (I6)", () => {
         return json(AI);
       }
       if (u.includes("/inspect/reading")) return answer(u);
-      if (u.includes("/dasha")) return json([]);
+      if (u.includes("/dasha")) return json({ as_of: "2026-12-15T00:00:00Z", levels: [] });
       return new Response(JSON.stringify(D1), { status: 200, headers: { etag: '"x"', "content-type": "application/json" } });
     });
     window.history.replaceState(null, "", "/dashboard?inspect=d1.Jupiter");
@@ -391,7 +391,7 @@ describe("the Ask VEDA tab (V2)", () => {
   beforeEach(() => {
     vi.spyOn(window, "fetch").mockImplementation(async (url) => {
       const u = String(url);
-      if (u.includes("/dasha")) return new Response("[]", { status: 200 });
+      if (u.includes("/dasha")) return new Response(JSON.stringify({ as_of: "2026-12-15T00:00:00Z", levels: [] }), { status: 200 });
       return new Response(JSON.stringify(WITH_QS), { status: 200, headers: { etag: '"q"', "content-type": "application/json" } });
     });
   });

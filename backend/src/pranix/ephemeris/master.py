@@ -166,6 +166,17 @@ def _chain(rs: Ruleset, snap: _Snapshot, as_of: date, depth: int) -> list[dict[s
     return [p.to_dict(now=at) for p in chain]
 
 
+def _certain_depth(rs: Ruleset, inp: BirthInput, as_of: date) -> int:
+    """How many Dasha levels, from the Mahadasha down, are the same across the birth time's margin
+    at `as_of`. At least one in practice: a Mahadasha changes only once every several years."""
+    at = dasha.instant(_as_of_instant(as_of))
+    chains = [dasha.active_chain(rs, moon, birth, at, dasha.MAX_DEPTH) for moon, birth in today_basis(inp).seeds]
+    depth = 0
+    while all(len(c) > depth for c in chains) and len({c[depth].lord for c in chains}) == 1:
+        depth += 1
+    return max(depth, 1)
+
+
 def _near(snap: _Snapshot) -> list[str]:
     out = [f"{b.id.lower()}.longitude" for b in snap.bodies if angles.near_boundary(b.longitude, NEAR_TOL)]
     if angles.near_boundary(snap.asc, NEAR_TOL_LAGNA):
@@ -268,7 +279,9 @@ def _known(rs: Ruleset, inp: BirthInput, as_of: date, mode: str) -> dict[str, An
         "elements": heuristics.elements(rs, snap.bodies, snap.asc),
         "doshas": heuristics.doshas(rs, snap.bodies, snap.asc),
         "chakras": heuristics.chakras(rs, snap.bodies),
-        "dasha": {"as_of": as_of.isoformat(), "active_chain": _chain(rs, snap, as_of, dasha.MAX_DEPTH)},
+        # Certain-only (D56, D93): only the levels that are the same across the birth time's margin,
+        # the rule the Today card and the Dasha tab follow, so the AI never names a period they hide.
+        "dasha": {"as_of": as_of.isoformat(), "active_chain": _chain(rs, snap, as_of, _certain_depth(rs, inp, as_of))},
         "flags": {
             "near_boundary": _near(snap),
             "time_sensitive": [],

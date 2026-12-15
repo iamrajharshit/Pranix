@@ -48,8 +48,11 @@ def test_an_hour_flags_the_rising_sign_and_lists_every_option() -> None:
 
 def test_values_are_identical_whatever_the_stated_accuracy() -> None:
     a, b = at("exact"), at("approx_1h")
-    for k in ("d1", "d9", "nakshatra", "dasha", "colors", "days"):
+    for k in ("d1", "d9", "nakshatra", "colors", "days"):
         assert a[k] == b[k]
+    # Dasha follows D93's certain-only rule: a wider margin can show fewer levels, never others.
+    ca, cb = a["dasha"]["active_chain"], b["dasha"]["active_chain"]
+    assert len(cb) <= len(ca) and ca[: len(cb)] == cb
 
 
 def test_deterministic_and_absent_without_a_birth_time() -> None:

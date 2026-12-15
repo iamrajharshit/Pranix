@@ -1767,6 +1767,51 @@
         ]
       }
     },
+    "/v1/profiles/{profile_id}/dasha/now": {
+      "get": {
+        "description": "The Dasha tab (owner, 15 Dec 2026): only the chain running now, five levels at most, each\nnamed only when certain across the birth time's margin. /dasha (the full timeline) is no\nlonger used by the screen; the AI reads the Master JSON's certain-only chain, never /dasha.",
+        "operationId": "dasha_now_v1_profiles__profile_id__dasha_now_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Dasha Now V1 Profiles  Profile Id  Dasha Now Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dasha Now",
+        "tags": [
+          "charts"
+        ]
+      }
+    },
     "/v1/profiles/{profile_id}/insights": {
       "get": {
         "operationId": "stream_insights_v1_profiles__profile_id__insights_get",
