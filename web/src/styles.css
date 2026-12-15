@@ -132,6 +132,17 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .pt td { padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,.07); color: #e2def7; }
 .pt tr.rowbtn { cursor: pointer; } .pt tr.rowbtn:hover td { background: rgba(255,255,255,.04); }
 .pt tr.on td { background: rgba(244,197,102,.14); }
+/* The life bar (owner, 15 Dec 2026: kept on top of the Dasha tab): the nine Mahadashas as one smooth
+   band in jewel tones, gold hairlines between periods, a glass sheen, a gold rim, a warm "now" marker. */
+.lifebar { position: relative; display: flex; height: 44px; border-radius: 14px; overflow: hidden;
+  border: 1px solid rgba(214,182,110,.45); box-shadow: 0 0 22px rgba(10,8,30,.45), inset 0 0 0 1px rgba(255,255,255,.04); }
+.lifebar::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.04) 42%, rgba(0,0,0,0) 60%, rgba(0,0,0,.12) 100%); }
+.lifebar > span { display: flex; align-items: center; justify-content: center; font: 600 11px var(--sans); letter-spacing: .04em;
+  border-right: 1px solid rgba(214,182,110,.28); overflow: hidden; white-space: nowrap; }
+.lifebar > span:last-of-type { border-right: none; }
+@media (max-width: 600px) { .lifebar > span.slim { font-size: 0; } }
+.nowmark { position: absolute; z-index: 1; top: -6px; bottom: -6px; width: 3px; background: #FFF7E8; box-shadow: 0 0 10px rgba(244,197,102,.9); border-radius: 2px; }
 /* The Dasha tab (owner, 15 Dec 2026): the periods running now, one row per level. Every row has the
    same width and grid; a gold thread runs down the left through each level's gem, so nesting reads
    straight down instead of stepping sideways. */
