@@ -314,3 +314,92 @@ def test_a_failed_call_logs_the_http_status(
     assert chain.generate("s", "u", module="growth") is None
     out = capsys.readouterr().out  # key=value or JSON, depending on which test set up logging first
     assert re.search(r"outcome\W+http\b", out) and re.search(r"status\W+404\b", out)
+
+
+# ---------- pacing (15 Dec 2026, from the live logs) ----------
+
+
+def test_a_burst_of_cards_is_spread_instead_of_all_hitting_one_provider() -> None:
+    """With max_inflight=2, five cards asked at once put two on the first provider and move the rest
+    straight to the next one, instead of all five waiting for a 429."""
+    import threading
+
+    gate, seen = threading.Event(), {"gemini": 0, "groq": 0}
+
+    class Slow(Stub):
+        def generate(self, system: str, user: str, timeout: float) -> tuple[str, Any]:
+            seen[self.name] += 1
+            if self.name == "gemini":
+                gate.wait(2)
+            return super().generate(system, user, timeout)
+
+    chain = Chain([link(Slow(name="gemini"), max_inflight=2), link(Slow(name="groq"), max_inflight=8)])
+    results: list[Any] = []
+    threads = [
+        threading.Thread(target=lambda: results.append(chain.generate("s", "u", module="card", task=READING)))
+        for _ in range(5)
+    ]
+    for t in threads:
+        t.start()
+    for _ in range(200):  # wait until three have gone to groq while two sit on gemini
+        if seen["groq"] == 3:
+            break
+        threading.Event().wait(0.01)
+    gate.set()
+    for t in threads:
+        t.join()
+    assert seen == {"gemini": 2, "groq": 3}
+    assert all(r is not None for r in results)
+    assert chain.links[0].inflight == 0 and chain.links[1].inflight == 0  # every slot given back
+
+
+def test_a_429_without_retry_after_pauses_the_provider_at_once() -> None:
+    """Before: a 429 with no Retry-After counted as one failure in three, so the next cards kept trying."""
+    now = [100.0]
+    chain = Chain([link(Stub(error="rate_limited", name="gemini")), link(Stub(name="groq"))], clock=lambda: now[0])
+    first = chain.generate("s", "u", module="a", task=READING)
+    assert first is not None and first.provider == "groq"
+    assert not chain.links[0].breaker.available(now[0] + 29)  # paused for thirty seconds
+    assert chain.links[0].breaker.available(now[0] + 31)
+    assert chain.links[0].inflight == 0  # the failed call gave its slot back
+
+
+def test_every_skipped_provider_is_logged_with_its_reason(monkeypatch: pytest.MonkeyPatch) -> None:
+    from pranix.llmgw import chain as chain_mod
+
+    events: list[tuple[str, dict[str, Any]]] = []
+
+    class Recorder:  # the chain's own logger, recorded (structlog may cache loggers configured elsewhere)
+        def info(self, event: str, **kw: Any) -> None:
+            events.append((event, kw))
+
+        warning = info
+
+    now = [100.0]
+    chain = Chain([link(Stub(error="rate_limited", name="gemini")), link(Stub(name="groq"))], clock=lambda: now[0])
+    chain.generate("s", "u", module="a", task=READING)  # gemini's 429 pauses it
+    monkeypatch.setattr(chain_mod, "log", Recorder())
+    assert chain.generate("s", "u", module="b", task=READING).provider == "groq"  # type: ignore[union-attr]
+    skipped = [kw for e, kw in events if e == "llm.skipped"]
+    assert skipped == [
+        {"provider": "gemini", "model": skipped[0]["model"], "module": "b", "reason": "paused", "fallback_depth": 0}
+    ]
+
+
+def test_a_stream_holds_its_slot_until_the_answer_ends() -> None:
+    chain = Chain([link(Stub(name="groq", pieces=("a", "b")), max_inflight=1), link(Stub(name="gemma", pieces=("c",)))])
+    s = chain.stream("s", "u", task=CHAT, module="chat")
+    assert s is not None and s.provider == "groq" and chain.links[0].inflight == 1
+    busy = chain.stream("s", "u", task=CHAT, module="chat")  # groq is full while the first answer streams
+    assert busy is not None and busy.provider == "gemma"
+    assert "".join(s.pieces) == "ab" and chain.links[0].inflight == 0
+    list(busy.pieces)
+
+
+def test_cloud_links_are_capped_and_the_local_model_is_not() -> None:
+    s = Settings(_env_file=None, **{**KEYS, "llm_max_inflight": 3})  # type: ignore[call-arg]
+    links = [ln for chain in router(s).chains.values() for ln in chain.links]
+    assert {ln.provider.name for ln in links} >= {"gemini", "groq"}  # the check below really runs
+    for ln in links:
+        local = isinstance(ln.provider, OpenAICompatible) and ln.provider.name not in ("groq", "openrouter")
+        assert ln.max_inflight == (None if local else 3), ln.provider.name

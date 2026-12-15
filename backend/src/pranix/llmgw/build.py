@@ -60,7 +60,13 @@ def openrouter_link(s: Settings) -> Link | None:
     )
     # per minute, and per day: the day's allowance refills evenly over the day, never all at once
     daily = TokenBucket(s.openrouter_rpd / 1440, burst=s.openrouter_rpd)
-    return Link(provider, TokenBucket(s.openrouter_rpm), timeout=s.openrouter_timeout_s, daily=daily)
+    return Link(
+        provider,
+        TokenBucket(s.openrouter_rpm),
+        timeout=s.openrouter_timeout_s,
+        daily=daily,
+        max_inflight=s.llm_max_inflight,
+    )
 
 
 def local_link(s: Settings) -> Link | None:
@@ -85,7 +91,10 @@ def cloud_links(s: Settings) -> list[Link]:
     links: list[Link] = []
     if s.gemini_api_key is not None:
         key = s.gemini_api_key.get_secret_value()
-        links += [Link(Gemini(key, m, s.gemini_thinking_level), TokenBucket(s.gemini_rpm)) for m in s.gemini_models]
+        links += [
+            Link(Gemini(key, m, s.gemini_thinking_level), TokenBucket(s.gemini_rpm), max_inflight=s.llm_max_inflight)
+            for m in s.gemini_models
+        ]
     if s.groq_api_key is not None:
         links += [groq_link(s, m) for m in s.groq_models]
     return links
@@ -103,7 +112,7 @@ def groq_link(s: Settings, model: str) -> Link:
         "reading": TokenBucket(max(s.groq_tpm - chat_t, 1), burst=max(s.groq_tpm - chat_t, 1)),
     }
     provider = Groq(s.groq_api_key.get_secret_value(), model, s.groq_reasoning_effort)
-    return Link(provider, TokenBucket(s.groq_rpm), shares=shares, tokens=tokens)
+    return Link(provider, TokenBucket(s.groq_rpm), shares=shares, tokens=tokens, max_inflight=s.llm_max_inflight)
 
 
 @dataclass

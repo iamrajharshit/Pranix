@@ -1,9 +1,15 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Fixed-priority chain with per-provider token buckets and circuit breakers (FR-LLM-02..05, -12).
 
-A 429 opens the breaker until Retry-After; repeated failures open it for a cooldown, then one
-probe is allowed (half-open). No hedged duplicate calls. When nothing can serve, the caller
-falls back to the curated library (FR-LLM-16).
+A 429 opens the breaker until Retry-After, or for `rate_pause` when the provider gives none (a free
+tier saying "too many" means the next calls will be refused too); repeated failures open it for a
+cooldown, then one probe is allowed (half-open). No hedged duplicate calls. When nothing can serve,
+the caller falls back to the curated library (FR-LLM-16).
+
+Pacing (15 Dec 2026, from the live logs): a dashboard asks for its cards in parallel, so without a cap
+every card reached Gemini free in the same second and all were refused before the first 429 came
+back. `max_inflight` lets a provider hold only a few calls at once; a card that finds it full goes
+straight to the next provider. Every skipped provider is logged with its reason ("llm.skipped").
 
 G1 (D82): a call names its `Task`. The chain skips any provider that doesn't accept the task's data
 class (typed text never reaches Gemini free, D32), and draws from the provider's budget share for the
@@ -32,6 +38,7 @@ class Breaker:
     open_until: float = 0.0
     threshold: int = 3
     cooldown: float = 60.0
+    rate_pause: float = 30.0  # a 429 without Retry-After pauses the provider this long
 
     def available(self, now: float) -> bool:
         return now >= self.open_until
@@ -59,6 +66,9 @@ class Link:
     tokens: dict[str, TokenBucket] = field(default_factory=dict)
     # a second, slower cap on requests: OpenRouter's free models allow a fixed number a day (D91)
     daily: TokenBucket | None = None
+    # calls this provider may hold at once (None: no cap); a full provider is skipped, not queued for
+    max_inflight: int | None = None
+    inflight: int = 0
 
 
 @dataclass
@@ -90,30 +100,61 @@ class Chain:
     def configured(self) -> bool:
         return bool(self.links)
 
-    def _ready(self, link: Link, task: Task | None, module: str, cost: float = 0.0) -> bool:
-        """The guard, then the breaker, then the budget share, the token budget, then the provider's bucket.
-        `cost` is the call's estimated tokens: its prompt plus the most it may write."""
+    def _ready(self, link: Link, task: Task | None, module: str, cost: float = 0.0, depth: int = 0) -> bool:
+        """The guard, the breaker, the in-flight cap, the budget share, the token budget, the provider's
+        bucket and the daily cap. On success the call holds one of the provider's in-flight slots, which
+        the caller gives back with `_release`. `cost` is the call's estimated tokens."""
         accepts = getattr(link.provider, "accepts", FACTS_ONLY)  # undeclared = facts only (the safe side)
         if task is not None and task.data_class not in accepts:
             log.warning("llm.refused", provider=link.provider.name, task=task.id, data_class=task.data_class)
             return False
         with self._lock:
-            if not link.breaker.available(self.clock()):
-                return False
-            share = link.shares.get(task.chain) if task is not None else None
-            if share is not None and share.take("chain") is not None:
-                return False
-            budget = link.tokens.get(task.chain) if task is not None else None
-            if budget is not None and budget.take("chain", cost) is not None:
-                return False
-            if link.bucket.take("chain") is not None:
-                return False
-            return link.daily is None or link.daily.take("chain") is None
+            reason = self._why_not(link, task, cost)
+            if reason is None:
+                link.inflight += 1
+        if reason is not None:
+            log.info(
+                "llm.skipped",
+                provider=link.provider.name,
+                model=link.provider.model,
+                module=module,
+                reason=reason,
+                fallback_depth=depth,
+            )
+            return False
+        return True
+
+    def _why_not(self, link: Link, task: Task | None, cost: float) -> str | None:
+        """Why this provider can't take the call now, or None. Called with the lock held. The cheap,
+        non-consuming checks come first, so a full or paused provider spends none of its budgets."""
+        if not link.breaker.available(self.clock()):
+            return "paused"  # a recent 429, or repeated failures
+        if link.max_inflight is not None and link.inflight >= link.max_inflight:
+            return "in_flight"
+        share = link.shares.get(task.chain) if task is not None else None
+        if share is not None and share.take("chain") is not None:
+            return "chain_share"
+        budget = link.tokens.get(task.chain) if task is not None else None
+        if budget is not None and budget.take("chain", cost) is not None:
+            return "token_budget"
+        if link.bucket.take("chain") is not None:
+            return "rate"
+        if link.daily is not None and link.daily.take("chain") is not None:
+            return "daily_cap"
+        return None
+
+    def _held(self, link: Link, first: str, rest: Iterator[str]) -> Iterator[str]:
+        return _held_until_done(self, link, first, rest)
+
+    def _release(self, link: Link) -> None:
+        with self._lock:
+            link.inflight = max(0, link.inflight - 1)
 
     def _failed(self, link: Link, e: ProviderError, module: str, depth: int, started: float) -> None:
         if e.kind != "busy":  # busy is normal for a one-slot local model, not a fault
             with self._lock:
-                link.breaker.failure(self.clock(), e.retry_after)
+                pause = e.retry_after or (link.breaker.rate_pause if e.kind == "rate_limited" else None)
+                link.breaker.failure(self.clock(), pause)
         log.warning(
             "llm.call",
             provider=link.provider.name,
@@ -130,16 +171,18 @@ class Chain:
         the answer belongs to that provider, and a later error reaches the caller (it shows Retry)."""
         for depth, link in enumerate(self.links):
             start = getattr(link.provider, "stream", None)
-            if start is None or not self._ready(link, task, module, _cost(system, user, task)):
+            if start is None or not self._ready(link, task, module, _cost(system, user, task), depth):
                 continue
             started = time.perf_counter()
-            it: Iterator[str] = start(system, user, link.timeout or task.timeout_s)
             try:
+                it: Iterator[str] = start(system, user, link.timeout or task.timeout_s)
                 first = next(it)
             except StopIteration:
+                self._release(link)
                 self._failed(link, ProviderError("bad_output"), module, depth, started)
                 continue
             except ProviderError as e:
+                self._release(link)
                 self._failed(link, e, module, depth, started)
                 continue
             with self._lock:
@@ -153,7 +196,7 @@ class Chain:
                 fallback_depth=depth,
                 first_piece_ms=round((time.perf_counter() - started) * 1000, 1),
             )
-            return Stream(link.provider.name, link.provider.model, depth, _prepend(first, it))
+            return Stream(link.provider.name, link.provider.model, depth, self._held(link, first, it))
         return None
 
     def generate(
@@ -169,7 +212,7 @@ class Chain:
         timeout = timeout if timeout is not None else (task.timeout_s if task is not None else 8.0)
         cost = _cost(system, user, task)
         for depth, link in enumerate(self.links):
-            if not self._ready(link, task, module, cost):
+            if not self._ready(link, task, module, cost, depth):
                 continue
             started = time.perf_counter()
             try:
@@ -179,6 +222,8 @@ class Chain:
             except ProviderError as e:
                 self._failed(link, e, module, depth, started)
                 continue
+            finally:
+                self._release(link)
             with self._lock:
                 link.breaker.success()
             ms = round((time.perf_counter() - started) * 1000, 1)
@@ -197,11 +242,15 @@ class Chain:
         return None
 
 
+def _held_until_done(chain: Chain, link: Link, first: str, rest: Iterator[str]) -> Iterator[str]:
+    """A started stream keeps its provider slot until the answer ends or the reader stops early."""
+    try:
+        yield first
+        yield from rest
+    finally:
+        chain._release(link)
+
+
 def _cost(system: str, user: str, task: Task | None) -> float:
     """Tokens a call may use: about four characters a token for the prompt, plus the most it may write."""
     return (len(system) + len(user)) / 4 + (task.max_output_tokens if task is not None else 0)
-
-
-def _prepend(first: str, rest: Iterator[str]) -> Iterator[str]:
-    yield first
-    yield from rest
