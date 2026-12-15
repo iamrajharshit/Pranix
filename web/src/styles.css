@@ -67,6 +67,15 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .badge-ask .dots::after { content: "…"; display: inline-block; width: 1.2em; text-align: left; animation: askdots 1.2s steps(4) infinite; overflow: hidden; vertical-align: bottom; }
 @keyframes askdots { from { width: 0; } to { width: 1.2em; } }
 @media (prefers-reduced-motion: reduce) { .badge-ask .dots::after { animation: none; } }
+/* The opening screen (owner, 15 Dec 2026): constellations drawn star to star, a shooting star, changing lines. */
+.opening .cline { stroke-dasharray: 1; stroke-dashoffset: 1; animation: cdraw .9s ease forwards; }
+.opening .cstar { opacity: 0; animation: cfade .6s ease forwards; }
+.opening .cname { opacity: 0; animation: cfade 1s ease 2.4s forwards; }
+.opening .ocap { animation: cfade .7s ease; }
+.opening .shoot { opacity: 0; animation: shoot 6s ease-out 1.5s infinite; }
+@keyframes cdraw { to { stroke-dashoffset: 0; } }
+@keyframes cfade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes shoot { 0% { opacity: 0; transform: translate(0, 0); } 4% { opacity: 1; } 18% { opacity: 0; transform: translate(-120px, 70px); } 100% { opacity: 0; } }
 .chipbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px;
   border: 1px solid rgba(255,255,255,.26); background: rgba(255,255,255,.04); color: #e2def7; font: 500 13px var(--sans); cursor: pointer; }
 .chipbtn:hover { border-color: var(--gold); color: var(--gold-l); }
