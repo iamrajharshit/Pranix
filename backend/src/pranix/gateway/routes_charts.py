@@ -11,6 +11,7 @@ from fastapi import APIRouter, Query, Request, Response
 
 from ..cardimg.render import CardImageInput, CardTextRejected
 from ..ephemeris import dasha
+from ..ephemeris import today as today_card
 from ..ephemeris.ruleset import load_ruleset
 from ..insight.cards import OPT_IN, offered
 from .guest_store import GuestChart
@@ -72,6 +73,18 @@ def dasha_periods(
     except ValueError:
         raise ProblemError(422, "INVALID_REQUEST", "Some fields are missing or not valid: path") from None
     return [p.public_dict(now=now) for p in periods]  # D86 C1
+
+
+@router.get("/v1/profiles/{profile_id}/dasha/now")
+def dasha_now(request: Request, profile_id: str) -> dict[str, Any]:
+    """The Dasha tab (owner, 15 Dec 2026): only the chain running now, five levels at most, each
+    named only when certain across the birth time's margin. The full timeline stays available at
+    /dasha for the engine and the AI's context."""
+    item = _chart(request, profile_id)
+    if item.today is None:
+        raise ProblemError(410, "CHART_EXPIRED", "This chart is no longer held on the server. It will be recalculated.")
+    now = dasha.instant(datetime.now(UTC))
+    return {"as_of": dasha.iso(now), "levels": today_card.now_chain(load_ruleset(), item.today, now)}
 
 
 @router.get("/v1/profiles/{profile_id}/cards/{module_id}.png")

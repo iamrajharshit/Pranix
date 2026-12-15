@@ -15,6 +15,12 @@ export interface DashaPeriod { lord: string; level: number; start: string | null
 
 /** For drawing only: where a bar segment begins. */
 export const begins = (p: DashaPeriod): string => p.start ?? p.period_start ?? p.end;
+/** The Dasha tab (owner, 15 Dec 2026): the period running now at one level. Named only when it is
+ *  the same across the birth time's margin; otherwise `lord` is null and `possible` may hold the
+ *  two planets it lies between. `shift_days`: how far its dates can move with the birth minute. */
+export type DashaNowLevel = { level: number; name: string; certain: boolean; lord: string | null; possible?: string[] }
+  & Partial<Omit<DashaPeriod, "lord" | "level">> & { shift_days?: number };
+export interface DashaNow { as_of: string; levels: DashaNowLevel[] }
 export interface Swatch { name: string; hex: string; planets: string[]; roles: string[]; kind: string; dark: boolean }
 export interface Syllable { pada: number; latin: string; deva: string }
 export interface Fact { label: string; target: { kind: string; ref: string; chart: "d1" | "d9" | "none" } }

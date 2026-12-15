@@ -123,17 +123,23 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .pt td { padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,.07); color: #e2def7; }
 .pt tr.rowbtn { cursor: pointer; } .pt tr.rowbtn:hover td { background: rgba(255,255,255,.04); }
 .pt tr.on td { background: rgba(244,197,102,.14); }
-/* Royal jewel tones (owner, 15 Dec 2026): one smooth band, gold hairlines between periods,
-   a glass sheen over the whole bar, a gold rim; each period's colour and text come from gem.ts. */
-.lifebar { position: relative; display: flex; height: 44px; border-radius: 14px; overflow: hidden;
-  border: 1px solid rgba(214,182,110,.45); box-shadow: 0 0 22px rgba(10,8,30,.45), inset 0 0 0 1px rgba(255,255,255,.04); }
-.lifebar::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.04) 42%, rgba(0,0,0,0) 60%, rgba(0,0,0,.12) 100%); }
-.lifebar > span { display: flex; align-items: center; justify-content: center; font: 600 11px var(--sans); letter-spacing: .04em;
-  border-right: 1px solid rgba(214,182,110,.28); overflow: hidden; white-space: nowrap; }
-.lifebar > span:last-of-type { border-right: none; }
-@media (max-width: 600px) { .lifebar > span.slim { font-size: 0; } }
-.nowmark { position: absolute; z-index: 1; top: -6px; bottom: -6px; width: 3px; background: #FFF7E8; box-shadow: 0 0 10px rgba(244,197,102,.9); border-radius: 2px; }
+/* The Dasha tab (owner, 15 Dec 2026): the periods running now, one row per level, each inside the one above. */
+.dnow-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.dnow { display: grid; grid-template-columns: 96px 120px 1fr auto; grid-template-areas: "level lord dates left" "level track track track";
+  column-gap: 14px; row-gap: 8px; align-items: center; padding: 14px 16px; border-radius: 16px;
+  background: rgba(5,5,24,.45); border: 1px solid rgba(214,182,110,.22); }
+.dnow-level { grid-area: level; font: 600 11px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+.dnow-lord { grid-area: lord; display: flex; align-items: center; gap: 8px; font: 600 16px var(--sans); color: #fff; }
+.dnow-dates { grid-area: dates; font-size: 13px; color: var(--muted); }
+.dnow-left { grid-area: left; font-size: 13px; color: var(--text2); white-space: nowrap; }
+.dnow-track { grid-area: track; height: 8px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; border: 1px solid rgba(214,182,110,.25); }
+.dnow-track > span { display: block; height: 100%; border-radius: 999px; }
+.dnow.unsure { grid-template-areas: "level unsure unsure unsure" "level dates dates dates"; border-style: dashed; border-color: rgba(255,255,255,.16); background: transparent; }
+.dnow-unsure { grid-area: unsure; font: 500 14px var(--sans); color: var(--text2); }
+@media (max-width: 600px) {
+  .dnow { grid-template-columns: 1fr auto; grid-template-areas: "level left" "lord lord" "dates dates" "track track"; row-gap: 6px; }
+  .dnow.unsure { grid-template-areas: "level level" "unsure unsure" "dates dates"; }
+}
 .drow { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; border: 1px solid transparent; }
 .drow.now { background: rgba(244,197,102,.1); border-color: rgba(244,197,102,.45); }
 .drow.past { opacity: .6; }

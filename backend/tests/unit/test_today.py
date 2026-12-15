@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from importlib.resources import files
 
 import pytest
@@ -220,3 +220,43 @@ def test_unknown_time_margin_is_the_birth_places_calendar_day() -> None:
     start, end = basis.seeds[0][1], basis.seeds[-1][1]
     assert start == dasha.instant(datetime(1984, 12, 7, 18, 30, tzinfo=UTC))  # 00:00 in Pune
     assert end == dasha.instant(datetime(1984, 12, 8, 18, 29, 59, tzinfo=UTC))  # 23:59:59 in Pune
+
+
+def _now_chain(**kw: object) -> list[dict]:
+    from pranix.ephemeris import dasha
+
+    at = dasha.instant(datetime(2026, 12, 15, 9, 0, tzinfo=UTC))
+    return today_card.now_chain(load_ruleset(), today_basis(replace(SAMPLE, **kw)), at)  # type: ignore[arg-type]
+
+
+def test_dasha_now_names_only_certain_levels() -> None:
+    """The Dasha tab (owner, 15 Dec 2026): five levels, each named only when it is the same across
+    the birth time's margin; the dates' shift grows with the margin."""
+    exact = _now_chain()
+    assert [x["name"] for x in exact] == ["Mahadasha", "Antardasha", "Pratyantar", "Sookshma", "Prana"]
+    assert [x["lord"] for x in exact] == ["Jupiter", "Venus", "Mercury", None, None]
+    assert [x["shift_days"] for x in exact[:3]] == [5, 5, 5]
+    assert exact[3]["possible"] == ["Jupiter", "Saturn"] and exact[4]["possible"] == []
+    half = _now_chain(time_accuracy="approx_30m")
+    assert [x["lord"] for x in half] == ["Jupiter", "Venus", None, None, None] and half[0]["shift_days"] == 72
+    assert [x["certain"] for x in _now_chain(birth_time_known=False)] == [False] * 5
+
+
+@pytest.mark.parametrize(
+    "kw", [{}, {"time_accuracy": "approx_5m"}, {"time_accuracy": "approx_30m"}, {"birth_time_known": False}]
+)
+def test_dasha_now_once_unsure_always_unsure_below(kw: dict) -> None:
+    chain = _now_chain(**kw)
+    flags = [x["certain"] for x in chain]
+    assert flags == sorted(flags, reverse=True)  # True... then False...
+    # "A or B" only at the first unsure level, and never more than two planets.
+    hints = [i for i, x in enumerate(chain) if x.get("possible")]
+    assert all(len(chain[i]["possible"]) == 2 for i in hints)
+    assert all(i == flags.index(False) for i in hints)
+
+
+def test_dasha_now_agrees_with_the_today_card() -> None:
+    """Both follow the same rule, so the Dasha tab never names a level the Today card leaves out."""
+    tab = [x["lord"] for x in _now_chain() if x["certain"]]
+    card = [p["lord"] for p in compute(SAMPLE, DAY, DAY, "UTC")["today"]["periods"]]
+    assert tab[: len(card)] == card

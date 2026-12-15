@@ -129,7 +129,7 @@ export default function ChartsSection({ m, profileId, tab, setTab, selected, set
       <div role="tablist" aria-label="Chart" style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
         <button type="button" role="tab" className="tab" aria-selected={tab === "d1"} onClick={() => changeTab("d1")}>{known ? "D1 · Birth chart" : "Signs and stars"}</button>
         {known && <button type="button" role="tab" className="tab" aria-selected={tab === "d9"} onMouseEnter={() => inspect && prefetchInspect(profileId, "d9")} onFocus={() => inspect && prefetchInspect(profileId, "d9")} onClick={() => changeTab("d9")}>D9 · Navamsa</button>}
-        <button type="button" role="tab" className="tab" aria-selected={tab === "dasha"} onClick={() => changeTab("dasha")}>Dasha timeline</button>
+        <button type="button" role="tab" className="tab" aria-selected={tab === "dasha"} onClick={() => changeTab("dasha")}>Dasha now</button>
       </div>
 
       {tab === "dasha" ? <DashaTimeline profileId={profileId} onExpired={onExpired} /> : (

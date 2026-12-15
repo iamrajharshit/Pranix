@@ -44,6 +44,12 @@ test("guest reaches a complete dashboard and every screen passes axe", async ({ 
   await expect(page.locator("#g4 article.card")).toHaveCount(4);
   // D93: Today changes daily, so check its shape: the weekday, its colour, one to three certain periods (fewer near a boundary), today's Moon star
   await expect(page.locator("#card-today").getByRole("img", { name: /^Today, \w+day: colour [a-z ]+; periods \w+(, \w+){0,2}; Moon in \w+/ })).toBeVisible();
+  // The Dasha tab shows only the periods running now (owner, 15 Dec 2026): five levels, no past or future.
+  await page.getByRole("tab", { name: "Dasha now" }).click();
+  const now = page.getByRole("list", { name: "Your Dasha periods now" });
+  await expect(now.locator("li")).toHaveCount(5);
+  await expect(now.locator("li").first()).toContainText("Mahadasha");
+  await expect(page.locator(".lifebar")).toHaveCount(0);
   await expect(page.locator("#g1 article.card")).toHaveCount(4);
   // D93: Desire and creativity is opt-in: a tile first, the card only after Show, and Hide folds it back
   await expect(page.locator("#card-desire")).toHaveCount(0);

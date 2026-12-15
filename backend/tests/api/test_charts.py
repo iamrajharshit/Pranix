@@ -114,3 +114,23 @@ def test_an_old_chart_lives_in_the_second_cycle(c: TestClient) -> None:
     kids = c.get(f"/v1/profiles/{pid}/dasha", params={"path": now[0]["path"], "cycle": 2}).json()
     assert len(kids) == 9 and all(k["cycle"] == 2 for k in kids)
     assert c.get(f"/v1/profiles/{pid}/dasha", params={"cycle": 99}).status_code == 422
+
+
+def test_dasha_now_is_the_current_chain_only(c: TestClient) -> None:
+    """The Dasha tab (owner, 15 Dec 2026): five levels, current only; the full timeline stays at /dasha."""
+    pid = c.post("/v1/profiles", json=KNOWN, headers=AGE).json()["profile_id"]
+    r = c.get(f"/v1/profiles/{pid}/dasha/now")
+    assert r.status_code == 200
+    levels = r.json()["levels"]
+    assert [x["level"] for x in levels] == [1, 2, 3, 4, 5]
+    assert levels[0]["certain"] and levels[0]["contains_now"]
+    named = [x for x in levels if x["certain"]]
+    assert all(x["lord"] and x["end"] for x in named) and all(x["lord"] is None for x in levels if not x["certain"])
+    assert c.get(f"/v1/profiles/{pid}/dasha").status_code == 200  # still there for the engine and the AI
+    assert c.get("/v1/profiles/00000000-0000-4000-8000-000000000000/dasha/now").status_code == 410
+
+
+def test_dasha_now_unknown_time_names_only_what_holds_all_day(c: TestClient) -> None:
+    pid = c.post("/v1/profiles", json=UNKNOWN, headers=AGE).json()["profile_id"]
+    levels = c.get(f"/v1/profiles/{pid}/dasha/now").json()["levels"]
+    assert len(levels) == 5 and not any(x["certain"] for x in levels[2:])  # never deeper than the day allows
