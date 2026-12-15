@@ -134,3 +134,28 @@ def test_dasha_now_unknown_time_names_only_what_holds_all_day(c: TestClient) -> 
     pid = c.post("/v1/profiles", json=UNKNOWN, headers=AGE).json()["profile_id"]
     levels = c.get(f"/v1/profiles/{pid}/dasha/now").json()["levels"]
     assert len(levels) == 5 and not any(x["certain"] for x in levels[2:])  # never deeper than the day allows
+
+
+def test_partnership_seasons_are_months_with_reviewed_text(c: TestClient) -> None:
+    """D95: the app draws the seasons; months only, a status that says why there are none."""
+    pid = new(c, KNOWN)
+    r = c.get(f"/v1/profiles/{pid}/partnership/seasons", params={"tz": "Asia/Kolkata"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "shown" and 1 <= len(body["seasons"]) <= 3
+    for s in body["seasons"]:
+        assert s["kind"] in ("meeting", "commitment") and len(s["start"]) == 7 and s["start"] <= s["end"]
+    assert body["text"]["title"] == "Seasons for connection"
+    assert body["text"]["line"].startswith("Traditional timing, not a forecast.")
+    assert set(body["text"]) == {
+        "title",
+        "meeting",
+        "commitment",
+        "jupiter",
+        "jupiter_explain",
+        "needs_closer_time",
+        "line",
+    }
+    unknown = c.get(f"/v1/profiles/{new(c, UNKNOWN)}/partnership/seasons").json()
+    assert unknown["status"] == "parts_uncertain" and unknown["seasons"] == []
+    assert c.get("/v1/profiles/00000000-0000-4000-8000-000000000000/partnership/seasons").status_code == 410

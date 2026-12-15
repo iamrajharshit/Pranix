@@ -1,0 +1,110 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# partnership-core@2 — the Love and partnership card (D94, D95). APPROVED by the owner (15 Dec 2026,
+# Review_sheet_partnership_v1 to v4); edit only with owner approval. v2 adds D95's parts; v1's themes
+# are unchanged.
+id: partnership-core
+version: 2
+status: STANDARD
+reviewed_by: owner
+reviewed_at: '2026-12-15'
+source_notes: "Jaimini only. The partner part: the Darakaraka, the planet at the lowest degree within
+  its sign among Sun to Saturn (7-karaka scheme, as for the Atmakaraka). The bond parts: the Upapada,
+  the arudha of the twelfth house (every count inclusive; landing on the twelfth itself or the
+  seventh from it moves to the tenth from the landing sign), and the sign second from it. Scorpio and
+  Aquarius use their classical single lords, Mars and Saturn. D95 adds the Darakaraka's Navamsa
+  sign, the house of the seventh lord (settings, not attraction style, so no interpretation repeats
+  Desire's), the Navamsa rising sign with the lord of its seventh sign, and seasons: Vimshottari
+  sub-periods of the partnership planets, commitment first, with Jupiter's transit as support. Not
+  read: planets in the Upapada or second from it, Mangal dosha, compatibility. The themes are what
+  the AI is told; seasons and dates never are. The card's lines are in library/en/partnership.yaml."
+partner_themes:
+  Sun: warm and purposeful
+  Moon: caring and present
+  Mars: direct and spirited
+  Mercury: curious and quick
+  Jupiter: wise and generous
+  Venus: gentle and graceful
+  Saturn: steady and loyal
+bond_themes:
+  Aries: lively and honest
+  Taurus: settled and comfortable
+  Gemini: talkative and playful
+  Cancer: nurturing and home-centred
+  Leo: warm and affectionate
+  Virgo: practical and attentive
+  Libra: balanced and fair
+  Scorpio: deep and devoted
+  Sagittarius: open and growing
+  Capricorn: built together
+  Aquarius: friendly and free
+  Pisces: tender and kind
+sustain_themes:
+  Aries: honest energy
+  Taurus: comfort and routine
+  Gemini: talk and lightness
+  Cancer: care and closeness
+  Leo: warm appreciation
+  Virgo: helpful habits
+  Libra: fairness and grace
+  Scorpio: trust and privacy
+  Sagittarius: shared ideals
+  Capricorn: promises kept
+  Aquarius: friendship and space
+  Pisces: kindness and forgiveness
+sample_minutes: 20
+navamsa_partner_themes:  # D95 F: the Darakaraka's Navamsa sign
+  Aries: courage and fresh starts
+  Taurus: calm and constancy
+  Gemini: wit and curiosity
+  Cancer: tenderness and care
+  Leo: warmth and generosity
+  Virgo: thoughtful attention
+  Libra: grace and fairness
+  Scorpio: depth and loyalty
+  Sagittarius: optimism and meaning
+  Capricorn: reliability and purpose
+  Aquarius: friendship and originality
+  Pisces: compassion and imagination
+setting_themes:  # D95 G: the house of the seventh lord, from the rising sign
+  1: your own path
+  2: family and trusted circles
+  3: close to home
+  4: home and community
+  5: creativity and learning
+  6: daily work and helping
+  7: direct meetings
+  8: shared projects and change
+  9: travel and study
+  10: career and public life
+  11: friends and networks
+  12: distance and quiet places
+navamsa_self_themes:  # D95 H: the Navamsa rising sign
+  Aries: braver and more direct
+  Taurus: steadier
+  Gemini: through conversation
+  Cancer: more open-hearted
+  Leo: more generous and confident
+  Virgo: through small acts of care
+  Libra: more balanced
+  Scorpio: deeper and more trusting
+  Sagittarius: wiser and more open
+  Capricorn: more committed
+  Aquarius: as a friend
+  Pisces: more compassionate
+navamsa_bond_themes:  # D95 I: the lord of the Navamsa's seventh sign
+  Sun: self-respect and warmth
+  Moon: tenderness
+  Mars: courage
+  Mercury: curiosity and humour
+  Jupiter: generosity and wisdom
+  Venus: gentleness and grace
+  Saturn: patience and loyalty
+seasons:  # D95 A5-A10
+  meeting: [darakaraka, Venus]  # sub-periods of these planets
+  commitment: [seventh_lord, upapada_lord]  # wins when one planet holds both roles (A6)
+  jupiter_in: [seventh_from_lagna, upapada]  # Jupiter's support (A7)
+  min_core_months: 3
+  min_jupiter_days: 15  # shorter touches are not shown as a stretch
+  horizon_years: 10
+  show_next: 2
+  min_age: 18

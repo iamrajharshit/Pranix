@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Love and partnership (D94, table partnership-core@1): Jaimini only, and only what is certain.
+"""Love and partnership (D94, D95; table partnership-core@2): Jaimini only, and only what is certain.
 
 - The partner you resonate with: the Darakaraka, the planet at the lowest degree within its sign
   among Sun to Saturn (the 7-karaka scheme the Atmakaraka uses).
@@ -16,12 +16,13 @@ uncertain if it changes sign inside the margin.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from . import angles, swe
 from .ruleset import Ruleset
 
-PARTNERSHIP = "partnership-core@1"
+PARTNERSHIP = "partnership-core@2"
 SEVEN = ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn")
 
 
@@ -48,12 +49,37 @@ def upapada(rs: Ruleset, lagna_sign: int, bodies: Sequence[swe.Body]) -> int:
 
 def partnership(rs: Ruleset, samples: Sequence[tuple[Sequence[swe.Body], float | None]]) -> dict[str, Any]:
     """`samples`: (bodies, ascendant or None) across the birth time's margin, in time order."""
+    return _read(rs, samples)[0]
+
+
+def roles(rs: Ruleset, samples: Sequence[tuple[Sequence[swe.Body], float | None]]) -> Roles | None:
+    """The planets and signs the seasons read (D95 A5, A7), or None unless the rising sign, the
+    Darakaraka and the Upapada are all certain (A9: the block needs all three)."""
+    return _read(rs, samples)[1]
+
+
+@dataclass(frozen=True)
+class Roles:
+    meeting: frozenset[str]  # the Darakaraka and Venus
+    commitment: frozenset[str]  # the seventh lord and the Upapada's lord
+    jupiter_signs: frozenset[int]  # the seventh sign from the rising sign, and the Upapada's sign
+
+
+def _read(
+    rs: Ruleset, samples: Sequence[tuple[Sequence[swe.Body], float | None]]
+) -> tuple[dict[str, Any], Roles | None]:
     signs = {p: {angles.sign_index(_lon(b, p)) for b, _ in samples} for p in SEVEN}
+    steady = all(len(s) == 1 for s in signs.values())
     dks = {darakaraka(b) for b, _ in samples}
-    partner = None
-    if len(dks) == 1 and all(len(s) == 1 for s in signs.values()):
-        partner = {"planet": dks.pop()}
-    bond = None
+    partner = navamsa = None
+    if len(dks) == 1 and steady:
+        dk = next(iter(dks))
+        partner = {"planet": dk}
+        d9 = {angles.d9_sign_index(_lon(b, dk)) for b, _ in samples}
+        if len(d9) == 1:  # D95 A2: the Moon as Darakaraka changes Navamsa about every six hours
+            navamsa = {"sign": rs.signs[d9.pop()]}
+    bond = setting = shapes = None
+    ul = lagna = None
     ascs = [a for _, a in samples]
     if all(a is not None for a in ascs):
         lagnas = {angles.sign_index(a) for a in ascs if a is not None}
@@ -64,4 +90,19 @@ def partnership(rs: Ruleset, samples: Sequence[tuple[Sequence[swe.Body], float |
             if len(uls) == 1 and not (lord == "Moon" and len(signs["Moon"]) > 1):
                 ul = uls.pop()
                 bond = {"sign": rs.signs[ul], "second_sign": rs.signs[(ul + 1) % 12]}
-    return {"partner": partner, "bond": bond}
+            seventh = rs.sign_lords[(lagna + 6) % 12]
+            if len(signs[seventh]) == 1:  # D95 A3: where connection often grows
+                setting = {"house": (next(iter(signs[seventh])) - lagna) % 12 + 1, "planet": seventh}
+        nav = {angles.d9_sign_index(a) for a in ascs if a is not None}
+        if len(nav) == 1:  # D95 A4: the ascendant only moves forward, so the samples settle it
+            n9 = nav.pop()
+            shapes = {"lagna_sign": rs.signs[n9], "seventh_lord": rs.sign_lords[(n9 + 6) % 12]}
+    out = {"partner": partner, "bond": bond, "partner_navamsa": navamsa, "setting": setting, "navamsa_bond": shapes}
+    r = None
+    if partner and bond and lagna is not None and ul is not None:
+        r = Roles(
+            frozenset({partner["planet"], "Venus"}),
+            frozenset({rs.sign_lords[(lagna + 6) % 12], rs.sign_lords[ul]}),
+            frozenset({(lagna + 6) % 12, ul}),
+        )
+    return out, r

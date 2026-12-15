@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Love and partnership (D94): Darakaraka, Upapada and the sign second from it; certain-only."""
+"""Love and partnership (D94): Darakaraka, Upapada and the sign second from it; certain-only.
+D95's parts and seasons are in test_love_seasons.py."""
 
 from __future__ import annotations
 
@@ -114,11 +115,26 @@ def test_the_sample_at_four_precisions() -> None:
         acc: compute(replace(SAMPLE, time_accuracy=acc), date(2026, 12, 15))["partnership"]
         for acc in ("exact", "approx_30m", "approx_1h")
     }
-    assert got["exact"] == {"partner": {"planet": "Venus"}, "bond": {"sign": "Pisces", "second_sign": "Aries"}}
-    assert got["approx_1h"] == {"partner": {"planet": "Venus"}, "bond": None}
+    assert got["exact"] == {
+        "partner": {"planet": "Venus"},
+        "bond": {"sign": "Pisces", "second_sign": "Aries"},
+        "partner_navamsa": {"sign": "Aquarius"},  # D95: Venus at 4.8 deg Capricorn, its second ninth part
+        "setting": {"house": 3, "planet": "Saturn"},  # Leo rising: the 7th lord Saturn in Libra
+        "navamsa_bond": None,  # the Navamsa rising sign changes inside the two-minute margin
+    }
+    assert got["approx_1h"] == {
+        "partner": {"planet": "Venus"},
+        "bond": None,
+        "partner_navamsa": {"sign": "Aquarius"},
+        "setting": None,
+        "navamsa_bond": None,
+    }
     assert compute(replace(SAMPLE, birth_time_known=False), date(2026, 12, 15))["partnership"] == {
         "partner": None,
         "bond": None,
+        "partner_navamsa": None,
+        "setting": None,
+        "navamsa_bond": None,
     }
 
 

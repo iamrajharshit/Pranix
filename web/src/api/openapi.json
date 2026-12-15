@@ -2046,6 +2046,69 @@
         ]
       }
     },
+    "/v1/profiles/{profile_id}/partnership/seasons": {
+      "get": {
+        "description": "Seasons for connection (D95): the season running now and the next two, as months in the\nviewer's zone. The app draws these; the AI never sees a season or a date. `status` says why\nthere are none: under_18, parts_uncertain (the card's own note explains), none_ahead, or\nneeds_closer_time (the only one the web shows a note for).",
+        "operationId": "partnership_seasons_v1_profiles__profile_id__partnership_seasons_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "pattern": "^[A-Za-z][A-Za-z0-9_+\\-/]*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tz"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Partnership Seasons V1 Profiles  Profile Id  Partnership Seasons Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Partnership Seasons",
+        "tags": [
+          "charts"
+        ]
+      }
+    },
     "/version": {
       "get": {
         "operationId": "version_version_get",

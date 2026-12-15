@@ -6,8 +6,23 @@ import { api } from "../api/client";
 import type { InsightCard, Master } from "../api/types";
 import { Link } from "../components/Shell";
 import { SourceBadge } from "../ui";
-import { HOW, OPT_IN, ORDER, SECTION_DOTS, SECTION_TITLES, withName } from "./config";
+import { ELEMENT_COLOR, HOW, OPT_IN, ORDER, PLANET_COLOR, SECTION_DOTS, SECTION_TITLES, withName } from "./config";
+import { SeasonsPanel } from "./Seasons";
 import { gem } from "./gem";
+
+// Each card's own heading for its part-by-part blocks (before D95 every other card said "The four
+// sounds", the name-letter card's heading).
+const ENTRIES_TITLE: Record<string, string> = {
+  colors: "Your colours, one by one", days: "Your days, one by one", nameletter: "The four sounds", partnership: "Your bond, part by part",
+};
+const SIGNS = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"];
+/** A planet's jewel tone, or a sign's element colour, for a block whose first tag names one. */
+function tagColour(tag?: string): string | undefined {
+  if (!tag) return undefined;
+  if (PLANET_COLOR[tag]) return PLANET_COLOR[tag];
+  const i = SIGNS.indexOf(tag);
+  return i >= 0 ? ELEMENT_COLOR[["Fire", "Earth", "Air", "Water"][i % 4]] : undefined;
+}
 
 export default function Reading({ card, m, profileId, name, readyIds, onClose, onOpen, onChip, canAsk = false, asking = false, onAsk }: {
   card: InsightCard; m: Master; profileId: string; name: string; readyIds: string[];
@@ -74,16 +89,17 @@ export default function Reading({ card, m, profileId, name, readyIds, onClose, o
 
         {card.entries && card.entries.length > 0 && (
           <section className="rise" style={{ animationDelay: ".24s", display: "flex", flexDirection: "column", gap: 14 }}>
-            <h3 style={{ margin: 0, font: "600 28px var(--serif)", color: "#fff" }}>{card.module_id === "colors" ? "Your colours, one by one" : card.module_id === "days" ? "Your days, one by one" : "The four sounds"}</h3>
+            <h3 style={{ margin: 0, font: "600 28px var(--serif)", color: "#fff" }}>{ENTRIES_TITLE[card.module_id] ?? "Part by part"}</h3>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 16 }}>
               {card.entries.map((e, i) => {
                 const sw = swatch(e.ref);
                 const mine = e.tags?.includes("yours");
+                const hue = sw ? sw.hex : tagColour(e.tags?.[0]);
                 return (
                   <article key={e.ref} className="rise" style={{ animationDelay: `${0.28 + i * 0.06}s`, display: "flex", flexDirection: "column", gap: 12, background: "rgba(255,255,255,.03)", border: mine ? "2px solid var(--gold)" : "1px solid rgba(255,255,255,.12)", borderRadius: 20, padding: 22 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                      <span aria-hidden="true" style={sw ? gem(sw.hex, 56) : { flex: "none", width: 56, height: 56, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", font: "600 17px var(--serif)",
-                        background: mine ? "var(--gold)" : "rgba(255,255,255,.06)", color: mine ? "#1A1226" : "#fff" }}>{sw ? "" : e.title.slice(0, 3)}</span>
+                      <span aria-hidden="true" style={hue ? gem(hue, 56) : { flex: "none", width: 56, height: 56, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", font: "600 17px var(--serif)",
+                        background: mine ? "var(--gold)" : "rgba(255,255,255,.06)", color: mine ? "#1A1226" : "#fff" }}>{hue ? "" : e.title.slice(0, 3)}</span>
                       <strong style={{ font: "600 24px/1.1 var(--serif)", color: "#fff" }}>{e.title}</strong>
                     </div>
                     {e.tags && e.tags.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>{e.tags.map((g) => <span key={g} className="badge" style={{ border: "1px solid rgba(244,197,102,.45)", color: "var(--gold-l)", textTransform: "none", letterSpacing: ".02em", fontSize: 12 }}>{g}</span>)}</div>}
@@ -94,6 +110,8 @@ export default function Reading({ card, m, profileId, name, readyIds, onClose, o
             </div>
           </section>
         )}
+
+        {card.module_id === "partnership" && <SeasonsPanel profileId={profileId} accent={meta.group.accent} />}
 
         {card.sections.length > 0 && (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", gap: 16 }}>

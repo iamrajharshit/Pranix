@@ -19,6 +19,7 @@ from datetime import UTC, datetime
 from fractions import Fraction
 from typing import Any
 
+from ..ephemeris.seasons import Basis as SeasonsBasis
 from ..ephemeris.today import Basis
 
 
@@ -30,6 +31,7 @@ class GuestChart:
     chart_key: str
     seed: tuple[float, Fraction] | None = None  # (Moon longitude, birth instant) for the Dasha timeline
     today: Basis | None = None  # the Today card is rebuilt for the viewer's day (D93)
+    seasons: SeasonsBasis | None = None  # seasons for connection, worked out on each view (D95)
 
     @property
     def expires_iso(self) -> str:
@@ -48,8 +50,9 @@ class GuestStore:
         chart_key: str,
         seed: tuple[float, Fraction] | None = None,
         today: Basis | None = None,
+        seasons: SeasonsBasis | None = None,
     ) -> GuestChart:
-        item = GuestChart(str(uuid.uuid4()), master, self.clock() + self.ttl, chart_key, seed, today)
+        item = GuestChart(str(uuid.uuid4()), master, self.clock() + self.ttl, chart_key, seed, today, seasons)
         with self._lock:
             self._items[item.profile_id] = item
             while len(self._items) > self.max_items:

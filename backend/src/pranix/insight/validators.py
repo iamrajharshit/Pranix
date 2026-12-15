@@ -27,12 +27,16 @@ FEAR = re.compile(
     # D94 A7: relationship fears. "affair" singular only (approved text says "affairs" = matters);
     # "separation"/"separated" only ("separate what belongs to you" is approved practice text).
     r"manglik\w*|mangal ?dosha|kuja ?dosha|divorc\w*|separation|separated|cheat\w*|unfaithful\w*|"
-    r"affair|extra-?marital|delayed marriage)\b"
+    r"affair|extra-?marital|delayed marriage|"
+    # D95 A11: no promise of a person or a destiny (checked: no approved text uses any of these)
+    r"you will meet|you will marry|soul ?mates?|destined|fated|twin flames?|meant to be)\b"
     # "guarantee" in any form, except after "not" or "never" (the Power colours card: "not guarantees")
     r"|(?<!\bnot )(?<!\bnever )\bguarantee\w*",
     re.I,
 )
-# D94 A6: the Jaimini terms stay in the how-it-works note only, never in card text or AI output.
+# D94 A6: the Jaimini terms stay in the how-it-works note only, never in card text or AI output. (D95's
+# "Navamsa" and "Antardasha" are kept off the Love card by its tests, not here: VEDA and the Inspector
+# may name the Navamsa when someone asks about their D9.)
 JARGON = re.compile(r"\b(darakaraka|upapada)\w*", re.I)
 MEDICAL = re.compile(
     r"\b(diagnos\w*|cure\w*|treat(?:ment|s|ed)?|disease\w*|illness\w*|disorder\w*|medicin\w*|"

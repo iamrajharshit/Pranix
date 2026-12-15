@@ -6,18 +6,20 @@ from __future__ import annotations
 import re
 from datetime import UTC, datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Query, Request, Response
 
 from ..cardimg.render import CardImageInput, CardTextRejected
 from ..ephemeris import dasha
+from ..ephemeris import seasons as seasons_card
 from ..ephemeris import today as today_card
 from ..ephemeris.ruleset import load_ruleset
 from ..insight.cards import OPT_IN, offered
 from .guest_store import GuestChart
 from .problems import ProblemError
 from .ratelimit import enforce
-from .viewer import TZ_QUERY, for_view
+from .viewer import TZ_QUERY, for_view, zone
 
 router = APIRouter(tags=["charts"])
 
@@ -86,6 +88,23 @@ def dasha_now(request: Request, profile_id: str) -> dict[str, Any]:
         raise ProblemError(410, "CHART_EXPIRED", "This chart is no longer held on the server. It will be recalculated.")
     now = dasha.instant(datetime.now(UTC))
     return {"as_of": dasha.iso(now), "levels": today_card.now_chain(load_ruleset(), item.today, now)}
+
+
+@router.get("/v1/profiles/{profile_id}/partnership/seasons")
+def partnership_seasons(request: Request, profile_id: str, viewer: str | None = TZ_QUERY) -> dict[str, Any]:
+    """Seasons for connection (D95): the season running now and the next two, as months in the
+    viewer's zone. The app draws these; the AI never sees a season or a date. `status` says why
+    there are none: under_18, parts_uncertain (the card's own note explains), none_ahead, or
+    needs_closer_time (the only one the web shows a note for)."""
+    item = _chart(request, profile_id)
+    if item.seasons is None:
+        raise ProblemError(410, "CHART_EXPIRED", "This chart is no longer held on the server. It will be recalculated.")
+    z = zone(viewer, item.today.birth_tz if item.today else "UTC")
+    lib = request.app.state.library
+    text = {k: v for k, v in lib.get("partnership", "seasons").items() if k != "status"}
+    text["title"] = lib.get("partnership", "text")["titles"]["seasons"]
+    out = seasons_card.seasons(load_ruleset(), item.seasons, datetime.now(ZoneInfo(z)).date(), z)
+    return {**out, "text": text}
 
 
 @router.get("/v1/profiles/{profile_id}/cards/{module_id}.png")
