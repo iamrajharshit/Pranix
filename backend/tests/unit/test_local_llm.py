@@ -172,8 +172,9 @@ def test_cli_check_and_bench_with_the_fake_provider(
     assert main(["llm", "check"]) == 0
     assert main(["llm", "bench", "--rounds", "1"]) == 0
     out = capsys.readouterr().out
-    # twelve cards twice, minus the time-only ones, plus Four aims, and Desire, the tree and Today twice (D93)
-    assert "fake-1" in out and "29/29" in out
+    # twelve cards twice, minus the time-only ones, plus Four aims, and Desire, the tree and Today twice (D93),
+    # plus Love and partnership with a known time (D94; unknown time is the "add a birth time" card)
+    assert "fake-1" in out and "30/30" in out
     monkeypatch.setenv("PRANIX_LLM_FAKE", "down")
     assert main(["llm", "check"]) == 1
 

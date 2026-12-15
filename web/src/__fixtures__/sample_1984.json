@@ -847,7 +847,7 @@
       "id": "vedic-core",
       "version": 1
     },
-    "schema_version": "1.5.0"
+    "schema_version": "1.6.0"
   },
   "nakshatra": {
     "deity": "Brahma (Prajapati)",
@@ -884,6 +884,15 @@
       }
     ],
     "variant": "naming-core@1"
+  },
+  "partnership": {
+    "bond": {
+      "second_sign": "Aries",
+      "sign": "Pisces"
+    },
+    "partner": {
+      "planet": "Venus"
+    }
   },
   "purpose": {
     "atmakaraka": "Saturn",

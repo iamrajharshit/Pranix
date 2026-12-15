@@ -45,6 +45,8 @@ export interface Master {
   dasha: { as_of: string; active_chain: DashaPeriod[] | null };
   // D93: the four aims of life; null without a birth time (needs houses). Optional: older charts lack it.
   // D93: Desire and creativity (opt-in): planets read by element; a facet that is not certain is null.
+  // D94: each part only when certain across the birth time's margin.
+  partnership?: { partner: { planet: string } | null; bond: { sign: string; second_sign: string } | null } | null;
   desire?: {
     draws: DesireFacet | null; pursues: DesireFacet | null; feels: DesireFacet | null;
     where: { houses: Record<string, string[]>; lead: number[] } | null;

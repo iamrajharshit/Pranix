@@ -12,6 +12,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from .library import Library, LibraryGap
+from .validators import LIMITS
 
 MODULES = (
     "identity",
@@ -21,6 +22,7 @@ MODULES = (
     "elements",
     "doshas",
     "chakras",
+    "partnership",  # D94: before Desire, so the four default cards sit together and opt-in Desire is last
     "desire",
     "motive",
     "season",
@@ -37,7 +39,13 @@ RULE_SELECTED = frozenset({"birthstar", "nameletter", "deity", "colors", "days"}
 SYNTHESIS = frozenset(MODULES)
 # New cards (D93) are offered only once their library text may be served: drafts show in
 # development, and the live site gets the card when the owner approves the review sheet.
-GATED = {"aims": ("aims",), "desire": ("desire",), "tree": ("tree",), "today": ("today",)}
+GATED = {
+    "aims": ("aims",),
+    "desire": ("desire",),
+    "tree": ("tree",),
+    "today": ("today",),
+    "partnership": ("partnership",),
+}
 # Opt-in cards (D93): never in the default stream and never a card image; the person asks for them.
 OPT_IN = frozenset({"desire"})
 PROMPT_VERSION = "library@1"
@@ -73,11 +81,11 @@ def _card(
     return card
 
 
-def unavailable(module: str, headline: str) -> dict[str, Any]:
+def unavailable(module: str, headline: str, summary: str | None = None) -> dict[str, Any]:
     return {
         "module_id": module,
         "headline": headline,
-        "summary": "This card needs your birth time to be accurate, so we have left it out.",
+        "summary": summary or "This card needs your birth time to be accurate, so we have left it out.",
         "detail": "",
         "sections": [],
         "badge": "curated",
@@ -322,6 +330,57 @@ def chakras(m: Master, lib: Library) -> dict[str, Any]:
         [_sec("strengths", dom), _sec("try_this", [f"Give some time to {q['about']}" for q in quiet])],
         [],
         m,
+    )
+
+
+def _fit(*options: str) -> str:
+    """The first option within the summary limit; the full text is always in the detail."""
+    return next((o for o in options if len(o) <= LIMITS["summary"]), options[-1])
+
+
+def partnership(m: Master, lib: Library) -> dict[str, Any]:
+    """Love and partnership (D94): the partner you resonate with, how commitment takes shape, what
+    keeps a bond steady; each part only when certain. Nothing certain: with no birth time, the card
+    is "unavailable" with E4 (the dashboard adds "Add a birth time"); with any known time, a ready
+    card with the boundary note E4b and no button."""
+    p = m.get("partnership")
+    t = lib.get("partnership", "text")
+    if p is None:
+        return unavailable("partnership", t["headline"], t["none"])
+    partner, bond = p.get("partner"), p.get("bond")
+    if partner is None and bond is None:
+        if not m["meta"]["birth_time_known"]:
+            return unavailable("partnership", t["headline"], t["none"])
+        return _card(
+            "partnership", t["headline"], t["none_imprecise"], _join(t["intro"], t["none_imprecise"]), [], [], m
+        )
+    titles = t["titles"]
+    entries: list[dict[str, Any]] = []
+    if partner:
+        line = lib.get("partnership", "partner", partner["planet"])["line"]
+        entries.append({"ref": "partner", "title": titles["partner"], "text": line, "tags": [partner["planet"]]})
+    if bond:
+        entries.append(
+            {
+                "ref": "bond",
+                "title": titles["bond"],
+                "text": lib.get("partnership", "bond", bond["sign"])["line"],
+                "tags": [bond["sign"]],
+            }
+        )
+        sustain = lib.get("partnership", "sustain", bond["second_sign"])["line"]
+        entries.append({"ref": "sustain", "title": titles["sustain"], "text": sustain, "tags": [bond["second_sign"]]})
+    notes = [t["no_bond"]] if not bond else [t["no_partner"]] if not partner else []
+    lines = [e["text"] for e in entries]
+    return _card(
+        "partnership",
+        t["headline"],
+        _fit(_join(*lines[:2], *notes), _join(lines[0], *notes), lines[0]),
+        _join(t["intro"], *lines, *notes),
+        [],
+        [f"{partner['planet'].lower()}.sign"] if partner else [],
+        m,
+        entries,
     )
 
 
@@ -684,6 +743,7 @@ BUILDERS: dict[str, Callable[[Master, Library], dict[str, Any]]] = {
     "elements": elements,
     "doshas": doshas,
     "chakras": chakras,
+    "partnership": partnership,
     "desire": desire,
     "motive": motive,
     "season": season,

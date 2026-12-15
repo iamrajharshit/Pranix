@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from ..ephemeris.partnership import PARTNERSHIP
 from ..ephemeris.ruleset import load_table
 from ..ephemeris.today import TODAY
 
@@ -196,6 +197,17 @@ def facts_for(module: str, m: Master) -> dict[str, Any]:
             ],
             "star_changed_that_day": bool(t["alternatives"]),
             "never_advice_to_use_a_plant": True,
+        }
+    if module == "partnership":
+        p = m.get("partnership") or {}
+        t = load_table(PARTNERSHIP).data
+        partner, bond = p.get("partner"), p.get("bond")
+        # D94 A6 and E1: themes only, never the Jaimini terms; any partner, any kind of bond.
+        return {
+            "partner_you_resonate_with": t["partner_themes"][partner["planet"]] if partner else None,
+            "how_commitment_takes_shape": t["bond_themes"][bond["sign"]] if bond else None,
+            "what_keeps_a_bond_steady": t["sustain_themes"][bond["second_sign"]] if bond else None,
+            "words": "partner, never husband, wife or spouse; never assume marriage; never a forecast",
         }
     if module == "today":
         t = m["today"]

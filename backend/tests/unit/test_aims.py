@@ -77,4 +77,6 @@ def test_card_reads_cleanly_and_points_at_the_leading_planets() -> None:
 def test_the_approved_card_is_served_on_the_live_site() -> None:
     assert "aims" in cards.offered(DEV)
     assert "aims" in cards.offered(PROD)  # owner approved the review sheet (14 Dec 2026)
-    assert len(cards.offered(PROD)) == 16  # twelve + Four aims + Desire (opt-in) + Your sacred tree + Today
+    assert (
+        len(cards.offered(PROD)) == 17
+    )  # twelve + Four aims + Desire (opt-in) + tree + Today + Love and partnership (D94)
