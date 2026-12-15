@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The Dasha tab (owner, 15 Dec 2026): only the periods running now, one per level, from the
-// Mahadasha down to Prana. Past and future periods stay on the server (the engine and the AI use
-// them); the person sees what is current. A level is named only when it is the same across the
+// The Dasha tab (owner, 15 Dec 2026): the life bar of the nine Mahadashas on top, then only the
+// periods running now, one per level, from the Mahadasha down to Prana. A level is named only when it is the same across the
 // birth time's margin (D56, D93), the same rule the Today card follows.
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
-import type { DashaNowLevel } from "../api/types";
-import { shortDate, span } from "../lib/format";
+import { begins, type DashaNowLevel, type DashaPeriod } from "../api/types";
+import { ABBR, shortDate, span } from "../lib/format";
 import { PLANET_COLOR } from "./config";
 import { gem, gemBar } from "./gem";
 
@@ -43,13 +42,39 @@ function Row({ l, now }: { l: DashaNowLevel; now: number }) {
   );
 }
 
+/** The nine Mahadashas of the run that contains today, as one band with a "now" marker. */
+function LifeBar({ top }: { top: DashaPeriod[] }) {
+  const start = new Date(begins(top[0])).getTime(), end = new Date(top[top.length - 1].end).getTime(), now = Date.now();
+  const nowPct = Math.max(0, Math.min(100, ((now - start) / (end - start)) * 100));
+  const current = top.find((p) => p.contains_now)?.lord ?? "none";
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div className="lifebar" role="img" aria-label={`Life periods from ${top[0].lord} to ${top[top.length - 1].lord}; now in ${current}`}>
+        {top.map((p) => {
+          const pct = ((new Date(p.end).getTime() - new Date(begins(p)).getTime()) / (end - start)) * 100;
+          // Narrow periods (under 8% of the bar) keep their colour but drop the label on phones.
+          return <span key={p.path} className={pct < 8 ? "slim" : undefined} title={`${p.lord}: ${p.from_birth ? "from birth" : shortDate(begins(p))} to ${shortDate(p.end)}`} style={{ width: `${pct}%`, ...gemBar(PLANET_COLOR[p.lord]) }}>{ABBR[p.lord]}</span>;
+        })}
+        <span className="nowmark" style={{ left: `${nowPct}%` }} aria-hidden="true" />
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--faint)" }}>
+        <span>{top[0].from_birth ? "" : shortDate(begins(top[0]))}</span><span>Now: {shortDate(new Date().toISOString())}</span><span>{shortDate(top[top.length - 1].end)}</span>
+      </div>
+    </div>
+  );
+}
+
 export default function DashaTimeline({ profileId, onExpired, onAddTime, unknownTime = false }: { profileId: string; onExpired(): void; onAddTime?(): void; unknownTime?: boolean }) {
   const [levels, setLevels] = useState<DashaNowLevel[] | null>(null);
+  const [top, setTop] = useState<DashaPeriod[] | null>(null);
   const [err, setErr] = useState("");
 
   useEffect(() => {
     let live = true;
-    setLevels(null); setErr("");
+    setLevels(null); setErr(""); setTop(null);
+    // The bar is a bonus: with an unknown birth time whose main period changes during the day the
+    // server declines (BIRTH_TIME_REQUIRED), and the tab simply has no bar.
+    api.dasha(profileId).then((t) => { if (live && Array.isArray(t) && t.length === 9) setTop(t); }).catch(() => {});
     api.dashaNow(profileId).then((r) => {
       if (!live) return;
       if (!r || !Array.isArray(r.levels) || r.levels.length === 0) { setErr("We could not load your periods just now."); return; }
@@ -74,6 +99,7 @@ export default function DashaTimeline({ profileId, onExpired, onAddTime, unknown
         <strong style={{ font: "600 24px var(--serif)", color: "#fff" }}>Your periods now (Vimshottari Dasha)</strong>
         <span style={{ fontSize: 14, lineHeight: 1.55, color: "var(--muted)" }}>The periods running today, from the longest to the shortest. Each one sits inside the one above it.</span>
       </div>
+      {top && <LifeBar top={top} />}
       {named.length === 0 ? (
         // Nothing certain (an unknown or rough birth time on a period boundary): one clear note,
         // in the Today card's words, instead of five identical "not certain" rows.

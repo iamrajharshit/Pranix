@@ -49,7 +49,7 @@ test("guest reaches a complete dashboard and every screen passes axe", async ({ 
   const now = page.getByRole("list", { name: "Your Dasha periods now" });
   await expect(now.locator("li")).toHaveCount(5);
   await expect(now.locator("li").first()).toContainText("Mahadasha");
-  await expect(page.locator(".lifebar")).toHaveCount(0);
+  await expect(page.locator(".lifebar")).toHaveCount(1); // the life bar stays on top (owner, 15 Dec 2026)
   await expect(page.locator("#g1 article.card")).toHaveCount(4);
   // D93: Desire and creativity is opt-in: a tile first, the card only after Show, and Hide folds it back
   await expect(page.locator("#card-desire")).toHaveCount(0);
