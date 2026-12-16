@@ -7,6 +7,7 @@ import { api, ApiError } from "../api/client";
 import { begins, type DashaNowLevel, type DashaPeriod } from "../api/types";
 import { ABBR, shortDate, span } from "../lib/format";
 import { PLANET_COLOR } from "./config";
+import DashaThread from "./DashaThread";
 import { gem, gemBar } from "./gem";
 
 // All five rows share one width and one grid; a gold thread down the left joins them, each level's
@@ -64,30 +65,45 @@ function LifeBar({ top }: { top: DashaPeriod[] }) {
   );
 }
 
+export const RETRY_MS = [2000, 5000];
+/** Worth trying again: no answer at all, a rate limit, or the server's own trouble. */
+const passing = (e: ApiError) => e.status === 0 || e.status === 429 || e.status >= 500;
+
 export default function DashaTimeline({ profileId, onExpired, onAddTime, unknownTime = false }: { profileId: string; onExpired(): void; onAddTime?(): void; unknownTime?: boolean }) {
   const [levels, setLevels] = useState<DashaNowLevel[] | null>(null);
   const [top, setTop] = useState<DashaPeriod[] | null>(null);
-  const [err, setErr] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0); // "Try again" starts over
 
   useEffect(() => {
     let live = true;
-    setLevels(null); setErr(""); setTop(null);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    setLevels(null); setFailed(false); setTop(null);
     // The bar is a bonus: with an unknown birth time whose main period changes during the day the
     // server declines (BIRTH_TIME_REQUIRED), and the tab simply has no bar.
     api.dasha(profileId).then((t) => { if (live && Array.isArray(t) && t.length === 9) setTop(t); }).catch(() => {});
-    api.dashaNow(profileId).then((r) => {
-      if (!live) return;
-      if (!r || !Array.isArray(r.levels) || r.levels.length === 0) { setErr("We could not load your periods just now."); return; }
-      setLevels(r.levels);
-    }).catch((e: ApiError) => {
-      if (!live) return;
-      if (e.status === 410) onExpired(); else setErr("We could not load your periods just now.");
-    });
-    return () => { live = false; };
-  }, [profileId]); // eslint-disable-line react-hooks/exhaustive-deps
+    // A blip (no network, the 8 s timeout while the free server is busy or waking, a rate limit, a
+    // server error) is tried twice more, quietly, before the tab asks for "Try again" (16 Dec 2026).
+    const load = (n: number) => {
+      api.dashaNow(profileId).then((r) => {
+        if (!live) return;
+        if (!r || !Array.isArray(r.levels) || r.levels.length === 0) { setFailed(true); return; }
+        setLevels(r.levels);
+      }).catch((e: ApiError) => {
+        if (!live) return;
+        if (e.status === 410) { onExpired(); return; }
+        if (n < RETRY_MS.length && passing(e)) {
+          const wait = Math.min(Math.max(RETRY_MS[n], (e.problem?.retry_after ?? 0) * 1000), 10_000);
+          timer = setTimeout(() => load(n + 1), wait);
+        } else setFailed(true);
+      });
+    };
+    load(0);
+    return () => { live = false; if (timer) clearTimeout(timer); };
+  }, [profileId, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (err) return <p className="lead">{err}</p>;
-  if (!levels) return <div className="skel" style={{ width: "60%" }} />;
+  if (failed) return <DashaThread failed onRetry={() => setAttempt((a) => a + 1)} />;
+  if (!levels) return <DashaThread />;
   const now = Date.now();
   const named = levels.filter((l) => l.certain && l.lord);
   const shift = Math.max(0, ...named.map((l) => l.shift_days ?? 0));

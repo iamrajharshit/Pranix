@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The Dasha tab shows only the periods running now (owner, 15 Dec 2026), each named only when certain.
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import DashaTimeline from "../dashboard/DashaTimeline";
 
@@ -73,5 +73,82 @@ describe("Dasha now", () => {
     const onExpired = vi.fn();
     render(<DashaTimeline profileId="p1" onExpired={onExpired} />);
     await waitFor(() => expect(onExpired).toHaveBeenCalled());
+  });
+
+  // 16 Dec 2026: a blip no longer leaves "We could not load your periods just now." for good.
+  const problem = (status: number) => new Response(JSON.stringify({ code: `HTTP_${status}`, title: "x" }), { status, headers: { "content-type": "application/problem+json" } });
+  const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+  /** Answers /dasha with 404 (no bar) and /dasha/now with each of `answers` in turn. */
+  function serve(answers: (() => Response | Promise<Response>)[]) {
+    let n = 0;
+    return vi.spyOn(globalThis, "fetch").mockImplementation(async (u) => {
+      if (!String(u).includes("/dasha/now")) return problem(404);
+      return answers[Math.min(n++, answers.length - 1)]();
+    });
+  }
+  const nowCalls = (f: ReturnType<typeof serve>) => f.mock.calls.filter(([u]) => String(u).includes("/dasha/now")).length;
+
+  it("shows the thread of time while loading, then the periods", async () => {
+    serve([() => ok(LEVELS)]);
+    render(<DashaTimeline profileId="p1" onExpired={() => {}} />);
+    expect(screen.getByRole("status").textContent).toBe("Reading your periods…");
+    await screen.findByRole("list", { name: "Your Dasha periods now" });
+    expect(document.querySelector(".dthread")).toBeNull();
+  });
+
+  it("tries twice more, quietly, after a dropped network or a busy server", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const f = serve([() => Promise.reject(new TypeError("offline")), () => problem(503), () => ok(LEVELS)]);
+      render(<DashaTimeline profileId="p1" onExpired={() => {}} />);
+      await waitFor(() => expect(nowCalls(f)).toBe(1));
+      await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+      await waitFor(() => expect(nowCalls(f)).toBe(2));
+      expect(screen.queryByRole("button", { name: "Try again" })).toBeNull(); // still waiting, no alarm
+      await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+      await screen.findByRole("list", { name: "Your Dasha periods now" });
+      expect(nowCalls(f)).toBe(3);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("after three failures shows the thread with Try again, which starts over", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const f = serve([() => problem(500), () => problem(429), () => problem(502), () => ok(LEVELS)]);
+      render(<DashaTimeline profileId="p1" onExpired={() => {}} />);
+      await act(async () => { await vi.advanceTimersByTimeAsync(8000); });
+      const again = await screen.findByRole("button", { name: "Try again" });
+      expect(screen.getByRole("status").textContent).toBe("Your periods are still aligning.");
+      expect(nowCalls(f)).toBe(3);
+      await act(async () => { again.click(); });
+      await screen.findByRole("list", { name: "Your Dasha periods now" });
+      expect(nowCalls(f)).toBe(4);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("does not retry what will not change, and never retries an expired chart", async () => {
+    const f = serve([() => problem(422)]);
+    render(<DashaTimeline profileId="p1" onExpired={() => {}} />);
+    await screen.findByRole("button", { name: "Try again" });
+    expect(nowCalls(f)).toBe(1);
+  });
+
+  it("waits as long as the server asks after a rate limit, up to ten seconds", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      let n = 0;
+      const f = vi.spyOn(globalThis, "fetch").mockImplementation(async (u) => {
+        if (!String(u).includes("/dasha/now")) return problem(404);
+        n += 1;
+        return n === 1 ? new Response(JSON.stringify({ code: "RATE_LIMITED", title: "x" }), { status: 429, headers: { "content-type": "application/problem+json", "retry-after": "6" } }) : ok(LEVELS);
+      });
+      render(<DashaTimeline profileId="p1" onExpired={() => {}} />);
+      await waitFor(() => expect(n).toBe(1));
+      await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+      expect(n).toBe(1); // not after the usual two seconds
+      await act(async () => { await vi.advanceTimersByTimeAsync(1500); });
+      await screen.findByRole("list", { name: "Your Dasha periods now" });
+      expect(f).toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
   });
 });
