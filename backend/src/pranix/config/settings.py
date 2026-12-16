@@ -126,6 +126,9 @@ class Settings(BaseSettings):
     # prompt sent, the raw answer and every replaced sentence, sent only to the browser that asked, never
     # logged or stored. Development and tests only; prod refuses to start with it on.
     chat_debug: bool = False
+    # Calls each cloud provider may hold at once (15 Dec 2026): a dashboard asks for its cards in parallel,
+    # and a free tier refuses a burst; a card that finds a provider full moves straight to the next one.
+    llm_max_inflight: int = Field(default=2, ge=1, le=16)
     llm_fake: FakeMode = "off"
     llm_fake_delay_ms: int = Field(default=0, ge=0, le=60_000)
     # Behind our own proxy only: rate limits read X-Forwarded-For from the right, skipping
