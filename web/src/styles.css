@@ -342,3 +342,33 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .veda-clear { width: 32px; height: 32px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: transparent; color: var(--text2);
   cursor: pointer; font-size: 18px; line-height: 1; }
 .veda-system { margin: 0; align-self: center; font-size: 13px; color: var(--muted); }
+/* D95: seasons for connection, in the Dasha tab's style: one row per season on a gold thread, a bar
+   for the season's months with brighter bands where Jupiter supports it. */
+.season-chip { margin: 0; display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; padding: 5px 12px;
+  border-radius: 999px; border: 1px solid rgba(214,182,110,.4); background: rgba(214,182,110,.08); font-size: 13px; color: var(--gold-l); }
+.seasons { display: flex; flex-direction: column; gap: 14px; }
+.season-list { list-style: none; margin: 0; padding: 4px 0; display: flex; flex-direction: column;
+  border-radius: 18px; background: rgba(5,5,24,.45); border: 1px solid rgba(214,182,110,.22); }
+.season { position: relative; display: grid; grid-template-columns: 28px 1fr auto;
+  grid-template-areas: "node kind dates" "node track track" "node support support";
+  column-gap: 14px; row-gap: 8px; align-items: center; padding: 14px 20px; }
+.season + .season { border-top: 1px solid rgba(214,182,110,.12); }
+.season::before { content: ""; position: absolute; left: 33px; top: 0; bottom: 0; width: 2px; background: rgba(214,182,110,.35); }
+.season:first-child::before { top: 50%; }
+.season:last-child::before { bottom: 50%; }
+.season:only-child::before { display: none; }
+.season-node { grid-area: node; grid-row: 1 / span 3; position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; }
+.season-kind { grid-area: kind; display: flex; align-items: center; gap: 10px; font: 600 16px var(--sans); color: #fff; }
+.season-now { font: 600 11px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--gold); border: 1px solid; border-radius: 999px; padding: 2px 8px; }
+.season-dates { grid-area: dates; font-size: 14px; color: var(--text2); white-space: nowrap; }
+.season-track { grid-area: track; position: relative; height: 8px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+.season-track > span:first-child { position: absolute; inset: 0; opacity: .45; border-radius: 999px; }
+.season-jupiter { position: absolute; top: 0; bottom: 0; background: #F4C566; box-shadow: 0 0 10px rgba(244,197,102,.9); border-radius: 999px; }
+.season-support { grid-area: support; font-size: 13px; color: var(--gold-l); }
+.seasons-note { margin: 0; font-size: 15px; line-height: 1.6; color: var(--text2); }
+.seasons-line { margin: 0; font-size: 14px; line-height: 1.6; color: var(--muted); font-style: italic; }
+@media (max-width: 600px) {
+  .season { grid-template-columns: 24px 1fr; grid-template-areas: "node kind" "node dates" "node track" "node support"; column-gap: 12px; row-gap: 4px; padding: 14px 16px; }
+  .season::before { left: 27px; }
+  .season-track { margin-top: 6px; }
+}

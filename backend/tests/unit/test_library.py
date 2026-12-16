@@ -37,7 +37,8 @@ def test_approved_batch_and_production_mode() -> None:
     # Your sacred tree (D93): approved 14 Dec 2026.
     # Today (D93): its text block and nine tara entries, approved on 15 Dec 2026.
     # D94: Love and partnership, its text block and 7 + 12 + 12 lines, approved on 15 Dec 2026.
-    assert lib.stats() == {"approved": 115 + 27 + 12 + 9 + 5 + 15 + 1 + 1 + 9 + 1 + 31, "draft": 0}
+    # D95: 12 + 12 + 12 + 7 lines and the seasons block, approved on 15 Dec 2026 (sheets v3, v4).
+    assert lib.stats() == {"approved": 115 + 27 + 12 + 9 + 5 + 15 + 1 + 1 + 9 + 1 + 31 + 43 + 1, "draft": 0}
     assert lib.servable("today")
     assert lib.servable("tree")
     for kind in ("aims", "desire"):

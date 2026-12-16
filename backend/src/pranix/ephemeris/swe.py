@@ -100,6 +100,18 @@ def bodies(jd_ut: float) -> list[Body]:
     return out
 
 
+def longitude(jd_ut: float, name: str) -> float:
+    """Sidereal longitude of one graha (Sun to Saturn, or Rahu): cheaper than `bodies` when only
+    one planet is needed, as for Jupiter's transit (D95)."""
+    init()
+    code = dict(PLANETS)[name]
+    flags = int(_state["flags"])  # type: ignore[call-overload]
+    with _lock:
+        _apply_thread_settings()
+        xx, _ = swe.calc_ut(jd_ut, code, flags)
+    return normalize(xx[0])
+
+
 def ascendant(jd_ut: float, lat: float, lon: float) -> float:
     """Sidereal ascendant via houses_ex with whole-sign system and FLG_SIDEREAL."""
     init()

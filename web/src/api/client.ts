@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { DashaNow, DashaPeriod, Nearest, Place, Problem, Profile } from "./types";
+import type { DashaNow, DashaPeriod, Nearest, PartnershipSeasons, Place, Problem, Profile } from "./types";
 
 export class ApiError extends Error {
   constructor(public status: number, public problem: Problem | null) {
@@ -63,5 +63,6 @@ export const api = {
     return call<DashaPeriod[]>(`/v1/profiles/${encodeURIComponent(id)}/dasha${qs ? `?${qs}` : ""}`);
   },
   dashaNow: (id: string) => call<DashaNow>(`/v1/profiles/${encodeURIComponent(id)}/dasha/now`),
+  partnershipSeasons: (id: string) => call<PartnershipSeasons>(`/v1/profiles/${encodeURIComponent(id)}/partnership/seasons${tzQuery()}`),
   cardImageUrl: (id: string, module: string) => `/v1/profiles/${encodeURIComponent(id)}/cards/${module}.png${tzQuery()}`,
 };

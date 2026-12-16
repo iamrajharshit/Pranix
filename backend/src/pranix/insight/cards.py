@@ -62,6 +62,7 @@ def _card(
     fact_ids: list[str],
     master: Master,
     entries: list[dict[str, Any]] | None = None,
+    max_entries: int = 4,
 ) -> dict[str, Any]:
     card: dict[str, Any] = {
         "module_id": module,
@@ -77,7 +78,7 @@ def _card(
         "prompt_version": PROMPT_VERSION,
     }
     if entries is not None:
-        card["entries"] = entries[:4]
+        card["entries"] = entries[:max_entries]
     return card
 
 
@@ -339,10 +340,12 @@ def _fit(*options: str) -> str:
 
 
 def partnership(m: Master, lib: Library) -> dict[str, Any]:
-    """Love and partnership (D94): the partner you resonate with, how commitment takes shape, what
-    keeps a bond steady; each part only when certain. Nothing certain: with no birth time, the card
-    is "unavailable" with E4 (the dashboard adds "Add a birth time"); with any known time, a ready
-    card with the boundary note E4b and no button."""
+    """Love and partnership (D94, D95): the partner you resonate with (and, from the Navamsa, what
+    they bring over time), where connection often grows, how commitment takes shape, what keeps a
+    bond steady, and how a lasting bond shapes you; each part only when certain. Seasons are not in
+    the card: the app draws them from /partnership/seasons. Nothing certain: with no birth time, the
+    card is "unavailable" with E4 (the dashboard adds "Add a birth time"); with any known time, a
+    ready card with the boundary note E4b and no button."""
     p = m.get("partnership")
     t = lib.get("partnership", "text")
     if p is None:
@@ -355,33 +358,60 @@ def partnership(m: Master, lib: Library) -> dict[str, Any]:
             "partnership", t["headline"], t["none_imprecise"], _join(t["intro"], t["none_imprecise"]), [], [], m
         )
     titles = t["titles"]
+    nav, where, shapes = p.get("partner_navamsa"), p.get("setting"), p.get("navamsa_bond")
     entries: list[dict[str, Any]] = []
+    first: list[str] = []  # the D94 lines, which make the summary as approved
     if partner:
         line = lib.get("partnership", "partner", partner["planet"])["line"]
+        first.append(line)
+        if nav:  # D95 F
+            line = _join(line, lib.get("partnership", "partner_navamsa", nav["sign"])["line"])
         entries.append({"ref": "partner", "title": titles["partner"], "text": line, "tags": [partner["planet"]]})
+    if where:  # D95 G
+        text = lib.get("partnership", "where", f"h{where['house']}")["line"]
+        entries.append({"ref": "where", "title": titles["where"], "text": text, "tags": [where["planet"]]})
     if bond:
-        entries.append(
-            {
-                "ref": "bond",
-                "title": titles["bond"],
-                "text": lib.get("partnership", "bond", bond["sign"])["line"],
-                "tags": [bond["sign"]],
-            }
-        )
+        text = lib.get("partnership", "bond", bond["sign"])["line"]
+        first.append(text)
+        entries.append({"ref": "bond", "title": titles["bond"], "text": text, "tags": [bond["sign"]]})
         sustain = lib.get("partnership", "sustain", bond["second_sign"])["line"]
         entries.append({"ref": "sustain", "title": titles["sustain"], "text": sustain, "tags": [bond["second_sign"]]})
+    if shapes:  # D95 H and I
+        text = _join(
+            lib.get("partnership", "shapes_self", shapes["lagna_sign"])["line"],
+            lib.get("partnership", "shapes_bond", shapes["seventh_lord"])["line"],
+        )
+        entries.append(
+            {
+                "ref": "shapes",
+                "title": titles["shapes"],
+                "text": text,
+                "tags": [shapes["lagna_sign"], shapes["seventh_lord"]],
+            }
+        )
     notes = [t["no_bond"]] if not bond else [t["no_partner"]] if not partner else []
-    lines = [e["text"] for e in entries]
     return _card(
         "partnership",
         t["headline"],
-        _fit(_join(*lines[:2], *notes), _join(lines[0], *notes), lines[0]),
-        _join(t["intro"], *lines, *notes),
+        _fit(_join(*first[:2], *notes), _join(first[0], *notes), first[0]),
+        _upto(LIMITS["detail"], t["intro"], [e["text"] for e in entries], notes),
         [],
         [f"{partner['planet'].lower()}.sign"] if partner else [],
         m,
         entries,
+        max_entries=5,
     )
+
+
+def _upto(limit: int, head: str, lines: list[str], tail: list[str]) -> str:
+    """The head, then as many lines as fit in order, then the notes: never cut mid-line (D95). The
+    sections carry every line in full."""
+    kept: list[str] = []
+    for line in lines:
+        if len(_join(head, *kept, line, *tail)) > limit:
+            break
+        kept.append(line)
+    return _join(head, *kept, *tail)
 
 
 def desire(m: Master, lib: Library) -> dict[str, Any]:

@@ -21,6 +21,13 @@ export const begins = (p: DashaPeriod): string => p.start ?? p.period_start ?? p
 export type DashaNowLevel = { level: number; name: string; certain: boolean; lord: string | null; possible?: string[] }
   & Partial<Omit<DashaPeriod, "lord" | "level">> & { shift_days?: number };
 export interface DashaNow { as_of: string; levels: DashaNowLevel[] }
+// D95: seasons for connection, as months ("YYYY-MM") in the viewer's zone; never sent to the AI.
+export type SeasonStatus = "shown" | "under_18" | "parts_uncertain" | "none_ahead" | "needs_closer_time";
+export interface Season { kind: "meeting" | "commitment"; start: string; end: string; active: boolean; jupiter: { start: string; end: string }[] }
+export interface PartnershipSeasons {
+  status: SeasonStatus; seasons: Season[]; horizon_end: string;
+  text: { title: string; meeting: string; commitment: string; jupiter: string; jupiter_explain: string; needs_closer_time: string; line: string };
+}
 export interface Swatch { name: string; hex: string; planets: string[]; roles: string[]; kind: string; dark: boolean }
 export interface Syllable { pada: number; latin: string; deva: string }
 export interface Fact { label: string; target: { kind: string; ref: string; chart: "d1" | "d9" | "none" } }
@@ -46,7 +53,10 @@ export interface Master {
   // D93: the four aims of life; null without a birth time (needs houses). Optional: older charts lack it.
   // D93: Desire and creativity (opt-in): planets read by element; a facet that is not certain is null.
   // D94: each part only when certain across the birth time's margin.
-  partnership?: { partner: { planet: string } | null; bond: { sign: string; second_sign: string } | null } | null;
+  // D95: the partner's Navamsa sign, where connection often grows, and the Navamsa layer; each only when certain.
+  partnership?: { partner: { planet: string } | null; bond: { sign: string; second_sign: string } | null;
+    partner_navamsa?: { sign: string } | null; setting?: { house: number; planet: string } | null;
+    navamsa_bond?: { lagna_sign: string; seventh_lord: string } | null } | null;
   desire?: {
     draws: DesireFacet | null; pursues: DesireFacet | null; feels: DesireFacet | null;
     where: { houses: Record<string, string[]>; lead: number[] } | null;

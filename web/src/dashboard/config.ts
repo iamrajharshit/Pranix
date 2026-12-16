@@ -47,7 +47,7 @@ export const HOW: Record<string, string> = {
   season: "From the Vimshottari Dasha periods running today.",
   growth: "From quieter energy centres, the Rahu axis and your soul planet's challenge.",
   // D94 E5: the only place the Jaimini terms appear (never card text or the AI's facts).
-  partnership: "Built from two classical techniques: the planet at the lowest degree within its sign (the Darakaraka) for the partner you resonate with, and the arudha of the twelfth house (the Upapada) for the bond. A tradition to reflect with, not a forecast.",
+  partnership: "Built from classical techniques: the planet at the lowest degree within its sign (the Darakaraka) and its place in the Navamsa for the partner you resonate with; the arudha of the twelfth house (the Upapada) for the bond; the house of the seventh lord for where connection grows; the Navamsa rising sign and the lord of its seventh sign for how a lasting bond shapes you; and the sub-periods (Antardashas) of the partnership planets, with Jupiter's transit, for the seasons. A tradition to reflect with, not a forecast.",
   desire: "Venus (what draws you), Mars (how you pursue) and the Moon (how you feel it), each read by its sign's element, and the houses of desire. Style, never a score.",
   aims: "Each aim of life owns three houses (dharma, artha, kama, moksha). We count the planets in each group: our own heuristic, not a classical measure.",
   deity: "Jaimini method: soul planet, its navamsa sign, the twelfth sign from it, and the planet that decides it.",

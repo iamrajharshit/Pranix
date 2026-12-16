@@ -202,12 +202,19 @@ def facts_for(module: str, m: Master) -> dict[str, Any]:
         p = m.get("partnership") or {}
         t = load_table(PARTNERSHIP).data
         partner, bond = p.get("partner"), p.get("bond")
-        # D94 A6 and E1: themes only, never the Jaimini terms; any partner, any kind of bond.
+        nav, where, shapes = p.get("partner_navamsa"), p.get("setting"), p.get("navamsa_bond")
+        # D94 A6 and E1, D95: themes only, never the classical terms, never a season or a date;
+        # any partner, any kind of bond.
         return {
             "partner_you_resonate_with": t["partner_themes"][partner["planet"]] if partner else None,
+            "what_they_bring_over_time": t["navamsa_partner_themes"][nav["sign"]] if nav else None,
+            "where_connection_often_grows": t["setting_themes"][where["house"]] if where else None,
             "how_commitment_takes_shape": t["bond_themes"][bond["sign"]] if bond else None,
             "what_keeps_a_bond_steady": t["sustain_themes"][bond["second_sign"]] if bond else None,
-            "words": "partner, never husband, wife or spouse; never assume marriage; never a forecast",
+            "how_a_lasting_bond_shapes_you": t["navamsa_self_themes"][shapes["lagna_sign"]] if shapes else None,
+            "what_a_lasting_bond_draws_out": t["navamsa_bond_themes"][shapes["seventh_lord"]] if shapes else None,
+            "words": "partner, never husband, wife or spouse; never assume marriage; never a forecast, a date "
+            "or a time of meeting; settings are places where connection often grows, never where it will happen",
         }
     if module == "today":
         t = m["today"]

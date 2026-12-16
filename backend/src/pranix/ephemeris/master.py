@@ -23,12 +23,14 @@ from typing import Any, Literal
 from .. import __version__
 from . import aims, allies, angles, charts, dasha, desire, facts, heuristics, swe
 from . import partnership as partnership_card
+from . import seasons as seasons_card
 from . import today as today_card
 from .ruleset import Ruleset, load_ruleset, load_table
 from .timeconv import BirthTimeError, day_bounds_utc, julian_day_ut, to_utc
 
-# 1.1: minute flags (D83); 1.2: aims; 1.3: desire; 1.4: tree; 1.5: today (D93); 1.6: partnership (D94)
-SCHEMA_VERSION = "1.6.0"
+# 1.1: minute flags (D83); 1.2: aims; 1.3: desire; 1.4: tree; 1.5: today (D93); 1.6: partnership (D94);
+# 1.7: the partnership's Navamsa sign, setting and Navamsa layer (D95)
+SCHEMA_VERSION = "1.7.0"
 NEAR_TOL = 0.01
 NEAR_TOL_LAGNA = 0.25
 # D83 (owner, 26 Nov 2026): the margin each stated accuracy gets; not stated counts as exact
@@ -108,6 +110,22 @@ def today_basis(inp: BirthInput) -> today_card.Basis:
         ends = [a, _noon(inp, a, b), b]
     stars = {angles.nakshatra_index(_body(e, "Moon").longitude) for e in ends}
     return today_card.Basis(tuple(_seed(e) for e in ends), stars.pop() if len(stars) == 1 else None, inp.tz)
+
+
+def seasons_basis(inp: BirthInput) -> seasons_card.Basis:
+    """D95: the partnership planets' roles (only when the rising sign, the Darakaraka and the Upapada
+    are all certain) and the Dasha seed at both ends of the birth time's margin."""
+    inp = inp.canonical()
+    swe.init()
+    birth = inp.local_datetime.date()
+    if not inp.birth_time_known:  # the rising sign is never certain without a time
+        return seasons_card.Basis((), None, birth)
+    rs = load_ruleset(inp.ruleset)
+    roles = partnership_card.roles(rs, _partnership_samples(inp))
+    mid = _snap(inp, inp.local_datetime).utc
+    w = timedelta(minutes=window_minutes(inp))
+    ends = tuple(_seed(_snap_utc(inp, mid + d)) for d in (-w, w))
+    return seasons_card.Basis(ends, roles, birth)
 
 
 def _seed(snap: _Snapshot) -> tuple[float, Fraction]:

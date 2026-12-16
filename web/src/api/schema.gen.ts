@@ -205,6 +205,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/profiles/{profile_id}/partnership/seasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Partnership Seasons
+         * @description Seasons for connection (D95): the season running now and the next two, as months in the
+         *     viewer's zone. The app draws these; the AI never sees a season or a date. `status` says why
+         *     there are none: under_18, parts_uncertain (the card's own note explains), none_ahead, or
+         *     needs_closer_time (the only one the web shows a note for).
+         */
+        get: operations["partnership_seasons_v1_profiles__profile_id__partnership_seasons_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/version": {
         parameters: {
             query?: never;
@@ -1022,6 +1045,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InspectionSet"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    partnership_seasons_v1_profiles__profile_id__partnership_seasons_get: {
+        parameters: {
+            query?: {
+                tz?: string | null;
+            };
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

@@ -16,7 +16,7 @@ from fastapi import APIRouter, Header, Request, Response
 from fastapi.responses import JSONResponse
 
 from ..contracts.birth import BirthInputModel, PlaceById
-from ..ephemeris.master import BirthInput, compute, dasha_seed, today_basis
+from ..ephemeris.master import BirthInput, compute, dasha_seed, seasons_basis, today_basis
 from ..ephemeris.timeconv import MIN_YEAR, BirthTimeError
 from ..geo.tz import tz_at
 from .keys import chart_key, pepper
@@ -94,7 +94,7 @@ def create_profile(
         ) from None
 
     key = chart_key(pepper(settings), inp)
-    item = request.app.state.guests.put(master, key, dasha_seed(inp), today_basis(inp))
+    item = request.app.state.guests.put(master, key, dasha_seed(inp), today_basis(inp), seasons_basis(inp))
     log.info(
         "profile.created",
         chart_key=key,

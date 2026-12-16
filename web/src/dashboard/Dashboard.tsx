@@ -19,6 +19,7 @@ import CardVisual from "./CardVisual";
 import ChartsSection, { type ChartTab } from "./ChartsSection";
 import { GROUPS, OPT_IN, ORDER, readOptIn, shownCard, withName, writeOptIn } from "./config";
 import Reading from "./Reading";
+import { SeasonChip } from "./Seasons";
 
 const RETRY_COOLDOWN_MS = 10_000;
 const RETRY_MAX = 3;
@@ -322,6 +323,7 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
                       </div>
                       <h3 className="ttl" id={`t-${id}`}>{withName(c.headline, name, (used[id] = { done: false }))}</h3>
                       <p className="sum">{withName(c.summary, name, used[id])}</p>
+                      {id === "partnership" && <SeasonChip profileId={profile.profile_id} />}
                       {c.degraded && c.badge !== "ai" && <p aria-live="polite" style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "var(--lav)" }}>{asking[id] ? "Asking the AI to word this card…" : canAsk(c) ? "Showing our reviewed library text right now. Tap Curated to ask the AI again." : "Showing our reviewed library text right now."}</p>}
                       {c.fact_ids.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }} aria-label="Chart facts this card uses">
                         {c.fact_ids.filter((f) => m.facts[f]).slice(0, 3).map((f) => <button key={f} type="button" className="chipbtn" onClick={() => onChip(f)}>{m.facts[f].label}</button>)}

@@ -1,16 +1,17 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# APPROVED library for the Love and partnership card (D94): owner review sheets v1 and v2, 15 Dec 2026.
+# APPROVED library for the Love and partnership card (D94, D95): owner review sheets v1 to v4, 15 Dec 2026.
 # Words for any partner and any kind of committed bond: never a gender, never marriage assumed, never
-# a forecast. "Darakaraka" and "Upapada" appear only in the how-it-works note (web HOW, E5).
+# a forecast. "Darakaraka", "Upapada", "Navamsa" and "Antardasha" appear only in the how-it-works note
+# (web HOW, K2). Seasons and dates are drawn by the app; no line here holds a date.
 text:
   status: approved
   headline: "Love and partnership"
-  intro: "This card reflects how you bond: the partner you resonate with, how commitment takes shape for you and what keeps a bond steady. It speaks of tendencies to reflect on, not of any one person or outcome."
+  intro: "This card reflects how you bond: the partner you resonate with, where connection often grows, how commitment takes shape for you and what keeps a bond steady. It speaks of tendencies to reflect on, not of any one person or outcome."
   no_bond: "How commitment takes shape and what keeps a bond steady need a closer birth time, so those parts are left out."
   no_partner: "The partner you resonate with sits near a boundary for the birth time given, so that part is left out."
   none: "This card reads where the planets stood at the moment of your birth, which a birth date alone cannot settle. Even an approximate time, within an hour, usually shows the partner you resonate with."
   none_imprecise: "Your birth time sits near a planetary boundary, so this card needs a closer birth time to settle."
-  titles: {partner: "The partner you resonate with", bond: "How commitment takes shape", sustain: "What keeps a bond steady"}
+  titles: {partner: "The partner you resonate with", where: "Where connection often grows", bond: "How commitment takes shape", sustain: "What keeps a bond steady", shapes: "How a lasting bond shapes you", seasons: "Seasons for connection"}
 partner:
   Sun: {status: approved, line: "You are drawn to a partner with warmth, self-respect and a clear sense of purpose, someone who stands tall and lets you do the same."}
   Moon: {status: approved, line: "You resonate with a partner who is caring and emotionally present, someone who notices how you feel and makes home feel safe."}
@@ -45,3 +46,58 @@ sustain:
   Capricorn: {status: approved, line: "What keeps a bond steady for you: keeping promises, shared plans and patient effort through ordinary days."}
   Aquarius: {status: approved, line: "What keeps a bond steady for you: friendship, respect for each other's space and open talk without judgement."}
   Pisces: {status: approved, line: "What keeps a bond steady for you: kindness, quiet time together and a readiness to forgive."}
+partner_navamsa:  # D95 F: the Darakaraka's Navamsa sign, added after the partner line
+  Aries: {status: approved, line: "Over time, this partner brings courage and fresh energy, someone who encourages you to begin things and act on what you believe."}
+  Taurus: {status: approved, line: "Over time, this partner brings calm and constancy, someone who builds comfort slowly and stays."}
+  Gemini: {status: approved, line: "Over time, this partner brings wit and curiosity, someone who keeps conversation alive and life interesting."}
+  Cancer: {status: approved, line: "Over time, this partner brings tenderness and care, someone who makes a home of whatever place you share."}
+  Leo: {status: approved, line: "Over time, this partner brings warmth and a generous heart, someone proud of you and glad to show it."}
+  Virgo: {status: approved, line: "Over time, this partner brings thoughtful attention, someone who shows love through help, detail and steady care."}
+  Libra: {status: approved, line: "Over time, this partner brings grace and fairness, someone who values harmony and meets you as an equal."}
+  Scorpio: {status: approved, line: "Over time, this partner brings depth and loyalty, someone who loves wholeheartedly and keeps your trust."}
+  Sagittarius: {status: approved, line: "Over time, this partner brings optimism and a sense of meaning, someone who shares big questions and wide horizons."}
+  Capricorn: {status: approved, line: "Over time, this partner brings reliability and purpose, someone who plans ahead and keeps their word."}
+  Aquarius: {status: approved, line: "Over time, this partner brings friendship and originality, someone who respects your freedom and thinks for themselves."}
+  Pisces: {status: approved, line: "Over time, this partner brings compassion and imagination, someone gentle who understands without many words."}
+where:  # D95 G: the house of the seventh lord (h1 = the first house)
+  h1: {status: approved, line: "Connection often grows as you follow your own interests and step forward with confidence, letting who you really are draw the right people near."}
+  h2: {status: approved, line: "Connection often grows through family, trusted circles and introductions from people who know you well."}
+  h3: {status: approved, line: "Connection often grows close to home: neighbours, short trips, classes, writing and the circle around your siblings or cousins."}
+  h4: {status: approved, line: "Connection often grows around home and community: where you live, family gatherings and places that feel familiar."}
+  h5: {status: approved, line: "Connection often grows through creative pursuits, learning, play and the hobbies you enjoy for their own sake."}
+  h6: {status: approved, line: "Connection often grows in daily life: at work, through helping others, and in regular routines like a class or a team."}
+  h7: {status: approved, line: "Connection often grows through direct meetings and partnerships, including collaborations, business and one-to-one introductions."}
+  h8: {status: approved, line: "Connection often grows through shared projects, research and deep conversations, often at times when your life is changing."}
+  h9: {status: approved, line: "Connection often grows through travel, higher study, teachers and a shared interest in ideas or faith."}
+  h10: {status: approved, line: "Connection often grows through your career and public life: at work, at professional events and in the circles your work opens."}
+  h11: {status: approved, line: "Connection often grows through friends, wider networks, groups and communities that share your goals."}
+  h12: {status: approved, line: "Connection often grows at a distance or in quiet places: abroad, on journeys far from home, at retreats or in reflective spaces."}
+shapes_self:  # D95 H: the Navamsa rising sign
+  Aries: {status: approved, line: "Within a lasting bond you grow braver and more direct, learning both to lead and to share the lead."}
+  Taurus: {status: approved, line: "Within a lasting bond you grow steadier, finding peace in loyalty, comfort and patience."}
+  Gemini: {status: approved, line: "Within a lasting bond you grow through conversation, learning to say what you feel and to listen well."}
+  Cancer: {status: approved, line: "Within a lasting bond you grow more open-hearted, learning to care and to let yourself be cared for."}
+  Leo: {status: approved, line: "Within a lasting bond you grow more generous and confident, learning to shine and to let the other shine too."}
+  Virgo: {status: approved, line: "Within a lasting bond you grow through small acts of care, learning that love lives in the details."}
+  Libra: {status: approved, line: "Within a lasting bond you grow more balanced, learning to see both sides and meet in the middle."}
+  Scorpio: {status: approved, line: "Within a lasting bond you grow deeper, learning to trust and to share what you usually keep inside."}
+  Sagittarius: {status: approved, line: "Within a lasting bond you grow wiser, finding shared meaning and room for both of you to explore."}
+  Capricorn: {status: approved, line: "Within a lasting bond you grow into commitment, building something that lasts with patience and care."}
+  Aquarius: {status: approved, line: "Within a lasting bond you grow as a friend, learning a closeness that still respects each person's freedom."}
+  Pisces: {status: approved, line: "Within a lasting bond you grow more compassionate, learning to forgive and to love without conditions."}
+shapes_bond:  # D95 I: the lord of the Navamsa's seventh sign
+  Sun: {status: approved, line: "A lasting bond draws out your self-respect and warmth, asking you to be wholehearted and true to yourself."}
+  Moon: {status: approved, line: "A lasting bond draws out your tenderness, asking you to nurture and to share your feelings honestly."}
+  Mars: {status: approved, line: "A lasting bond draws out your courage, asking you to protect what you value and to speak up kindly."}
+  Mercury: {status: approved, line: "A lasting bond draws out your curiosity and humour, asking you to keep talking and keep learning together."}
+  Jupiter: {status: approved, line: "A lasting bond draws out your generosity and wisdom, asking you to grow in faith and good will."}
+  Venus: {status: approved, line: "A lasting bond draws out your gentleness and sense of beauty, asking you to bring grace to everyday life."}
+  Saturn: {status: approved, line: "A lasting bond draws out your patience and loyalty, asking you to show love through constancy."}
+seasons:  # D95 J: drawn by the app around the engine's months; never a date in a line
+  status: approved
+  meeting: "A season for meeting people"
+  commitment: "A season for commitment"
+  jupiter: "With Jupiter's support"
+  jupiter_explain: "The brighter stretch is when Jupiter, the planet of growth, passes the part of your chart linked with partnership."
+  needs_closer_time: "The seasons need a closer birth time to settle, so they are left out."
+  line: "Traditional timing, not a forecast. If you are already with a partner, read these as seasons to deepen the bond."
