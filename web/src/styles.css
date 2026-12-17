@@ -372,3 +372,29 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .season::before { left: 27px; }
   .season-track { margin-top: 6px; }
 }
+/* The Dasha tab's waiting state (owner, 16 Dec 2026, "Thread of time"): the panel's own night sky,
+   the life bar's gold thread with the nine lords as glossy gems, and a light that makes each glint. */
+.dthread { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 44px 28px 30px;
+  border-radius: 24px; border: 1px solid rgba(255,255,255,.14);
+  background: radial-gradient(80% 60% at 0% 0%, rgba(139,124,246,.1), transparent 60%), radial-gradient(60% 70% at 100% 100%, rgba(214,182,110,.07), transparent 65%), #12123A; }
+.dthread-sky { position: absolute; inset: 0; pointer-events: none; }
+.dthread-sky i { position: absolute; border-radius: 50%; background: #FFF7E8; box-shadow: 0 0 6px rgba(255,247,232,.8); opacity: .35; animation: tw 3s ease-in-out infinite; }
+.dthread-line { position: relative; width: min(100%, 560px); height: 34px; margin: 0 10px; }
+.dthread-gold { position: absolute; left: 0; right: 0; top: 50%; height: 2px; transform: translateY(-50%); border-radius: 2px;
+  background: linear-gradient(90deg, rgba(214,182,110,.15), rgba(214,182,110,.65) 20%, rgba(244,197,102,.85) 50%, rgba(214,182,110,.65) 80%, rgba(214,182,110,.15)); }
+.dthread-gem { position: absolute; top: 50%; transform: translate(-50%, -50%); display: flex; animation: dglint 4.5s ease-in-out infinite; }
+.dthread-light { position: absolute; top: 50%; left: 0; width: 46px; height: 46px; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none;
+  background: radial-gradient(circle, rgba(255,246,214,.95) 0, rgba(244,197,102,.55) 18%, rgba(244,197,102,.18) 42%, transparent 70%);
+  mix-blend-mode: screen; animation: dwalk 4.5s linear infinite; }
+.dthread-light::after { content: ""; position: absolute; top: 50%; right: 50%; width: 90px; height: 2px; transform: translateY(-50%);
+  background: linear-gradient(90deg, transparent, rgba(255,240,200,.85)); border-radius: 2px; }
+.dthread-text { margin: 0; font: 400 16px var(--sans); color: var(--text2); text-align: center; position: relative; }
+.dthread .btn { position: relative; }
+@keyframes dwalk { 0% { left: 0; opacity: 0; } 6% { opacity: 1; } 92% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+@keyframes dglint { 0%, 100% { transform: translate(-50%, -50%) scale(1); filter: none; }
+  4% { transform: translate(-50%, -50%) scale(1.22); filter: brightness(1.45) drop-shadow(0 0 8px rgba(255,240,200,.9)); }
+  12% { transform: translate(-50%, -50%) scale(1); filter: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .dthread-light { display: none; }
+  .dthread-gem, .dthread-sky i { animation: none; }
+}
