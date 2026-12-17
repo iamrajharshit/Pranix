@@ -66,9 +66,8 @@ export function HowWeCalculate() {
         "No predictions of events, health, money or relationships. No gemstones or paid remedies."]} />
       <H>Who checked this</H>
       <P>The lookup tables (stars, dignities, deities, colours, weekdays, naming syllables) were checked by the project owner against trusted sources. The full rule sheets are reviewed again before launch. This is a careful community project, not a certification by a professional astrologer.</P>
-      <H>Source code and credits</H>
-      <L items={[<>Pranix is open source under the GNU Affero General Public License v3: <a href="https://github.com/iamrajharshit/Pranix" rel="noopener">source code</a>.</>,
-        "Swiss Ephemeris by Astrodienst (AGPL). Place names from GeoNames (CC BY 4.0). Time zones from timezone-boundary-builder (ODbL). Map tiles © OpenStreetMap contributors.",
+      <H>Credits</H>
+      <L items={["Swiss Ephemeris by Astrodienst (AGPL). Place names from GeoNames (CC BY 4.0). Time zones from timezone-boundary-builder (ODbL). Map tiles © OpenStreetMap contributors.",
         "Fonts: Cormorant Garamond and Inter (SIL Open Font License)."]} />
     </Page>
   );
@@ -104,7 +103,8 @@ export function Legal() {
         <H>Who can use it</H><P>You must be eighteen or older.</P>
         <H>Fair use</H><L items={["Please do not overload the service or automate requests; we limit how often requests can be made.", "Do not use Pranix to harass or profile other people."]} />
         <H>Availability</H><P>Pranix runs on free hosting. It may sleep, slow down or pause, for example at the end of a month. We try to tell you clearly when that happens.</P>
-        <H>Open source</H><P>The code is published under the GNU Affero General Public License v3. You can read and reuse it under that licence.</P>
+        {/* AGPL section 13: every visitor is offered the source (it uses the Swiss Ephemeris under the AGPL). */}
+        <H>Open source</H><P>Open source under AGPL-3.0. The code is published under the GNU Affero General Public License v3, and you can read and reuse it under that licence: <a href="https://github.com/iamrajharshit/Pranix" rel="noopener">source code</a>.</P>
         <H>Liability and governing law</H><P>To be written with legal review before launch.</P>
       </>)}
     </Page>

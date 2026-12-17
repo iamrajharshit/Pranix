@@ -35,9 +35,13 @@ export function SiteFooter() {
         <p style={{ margin: 0, maxWidth: 520 }}>For self-reflection only. Not medical, legal or financial advice, and not a prediction of events. Percentages such as elements and doshas are our own heuristics; see How we calculate.</p>
         <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
           <Link to="/how">How we calculate</Link>
-          <a href="https://github.com/iamrajharshit/Pranix" rel="noopener">Source code (AGPL-3.0)</a>
           <Link to="/legal">Terms and Privacy</Link>
         </div>
+        {/* Feedback goes to Instagram (owner, 17 Dec 2026). The AGPL source offer moved to the Terms of use. */}
+        <p style={{ margin: 0, maxWidth: 260 }}>
+          Feedback and suggestions:{" "}
+          <a href="https://www.instagram.com/pranix.ai/" target="_blank" rel="noopener noreferrer" aria-label="Pranix on Instagram, @Pranix.ai (opens in a new tab)">Instagram @Pranix.ai</a>
+        </p>
         <p style={{ margin: 0, maxWidth: 320 }}>Place data: GeoNames (CC BY 4.0). Planet positions: Swiss Ephemeris. Map: © OpenStreetMap contributors.</p>
       </div>
     </footer>

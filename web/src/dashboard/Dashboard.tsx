@@ -349,7 +349,7 @@ export default function Dashboard({ profile, draft, onProfile }: { profile: Prof
 
         <footer style={{ borderTop: "1px solid rgba(255,255,255,.12)", paddingTop: 24, display: "flex", flexDirection: "column", gap: 12 }}>
           <p style={{ margin: 0, fontSize: 14, lineHeight: 1.65, color: "var(--muted)", maxWidth: 820 }}>Pranix offers reflections from traditional Vedic astrology and Ayurvedic ideas. It does not predict events and is not medical, financial or legal advice. Colours and days are traditional associations, not guarantees.</p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 20 }}><Link to="/how" className="lnk">How we calculate</Link><a className="lnk" href="https://github.com/iamrajharshit/Pranix" rel="noopener">Source code (AGPL-3.0)</a><Link to="/legal" className="lnk">Terms and Privacy</Link></div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 20 }}><Link to="/how" className="lnk">How we calculate</Link><Link to="/legal" className="lnk">Terms and Privacy</Link><a className="lnk" href="https://www.instagram.com/pranix.ai/" target="_blank" rel="noopener noreferrer" aria-label="Feedback and suggestions: Pranix on Instagram, @Pranix.ai (opens in a new tab)">Feedback: Instagram @Pranix.ai</a></div>
           <p style={{ margin: 0, fontSize: 13, color: "var(--faint)" }}>Lahiri ayanamsa · whole-sign houses · mean node · 365.25-day Dasha year · {m.meta.ruleset.id}@{m.meta.ruleset.version}</p>
         </footer>
       </main>
