@@ -15,6 +15,10 @@ services:
     # Same as the image's CMD plus --no-server-header (Caddy hides it on Oracle; Render has no Caddy).
     dockerCommand: uvicorn pranix.gateway.app:app --host 0.0.0.0 --port 8000 --workers 1 --no-access-log --no-server-header
     healthCheckPath: /healthz
+    # Our own address (owner, 1 Jan 2027). DNS at Hostinger: CNAME my -> pranix.onrender.com.
+    # Render issues and renews the HTTPS certificate; pranix.onrender.com keeps working too.
+    domains:
+      - my.pranixai.com
     autoDeployTrigger: checksPass    # rebuild after a merge to main only once CI is green (500 free build min/month)
     branch: main
     envVars:

@@ -67,6 +67,17 @@ Change the value in **Environment** and save; the service restarts.
 ## 6. Updating
 Merge to `main`. Render waits for CI to pass, then builds and deploys. Each build uses about 10 of the 500 free build minutes a month. To roll back, open **Events** and redeploy an earlier deploy.
 
+## 7. Our own address: my.pranixai.com
+
+Pranix is also served at **https://my.pranixai.com** (1 Jan 2027); `pranix.onrender.com` keeps working.
+1. **DNS at Hostinger** (done 1 Jan 2027): a CNAME record, name `my`, pointing to `pranix.onrender.com`.
+   The comic (`pranixai.com/astroverse`) and the Hostinger email records are not touched.
+2. **Render**: `render.yaml` lists the domain under `domains`. Sync the Blueprint, or add it by hand under
+   the service's Settings, Custom Domains, then press **Verify**. Render issues the HTTPS certificate itself.
+3. **Cost**: none. The free Hobby workspace includes two custom domains.
+
+The app has no address of its own built in (no host list, no absolute links), so nothing else changes.
+
 ## Troubleshooting
 | Symptom | Cause | Fix |
 |---|---|---|
